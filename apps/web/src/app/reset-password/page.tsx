@@ -2,9 +2,10 @@
 
 import React, { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { resetPasswordSchema } from '@campus-find/validation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { Input, PasswordInput } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { ApiClientError, apiRequest } from '@/lib/api';
 
@@ -23,16 +24,23 @@ function ResetPasswordForm() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    const parsed = resetPasswordSchema.safeParse({
+      email,
+      token,
+      newPassword,
+      confirmPassword,
+    });
+    if (!parsed.success) {
+      const firstErr = Object.values(parsed.error.flatten().fieldErrors).flat()[0];
+      setError(firstErr || 'Please check your reset details.');
+      return;
+    }
+
     setSubmitting(true);
     try {
       await apiRequest('/auth/reset-password', {
         method: 'POST',
-        body: JSON.stringify({
-          email: email.trim().toLowerCase(),
-          token: token.trim(),
-          newPassword,
-          confirmPassword,
-        }),
+        body: JSON.stringify(parsed.data),
       });
       showToast('Password reset successful. Please sign in.', 'success');
       router.push('/login');
@@ -59,6 +67,7 @@ function ResetPasswordForm() {
           label="College email"
           type="email"
           required
+          placeholder="student@rnsit.ac.in"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
@@ -68,17 +77,18 @@ function ResetPasswordForm() {
           value={token}
           onChange={(e) => setToken(e.target.value)}
         />
-        <Input
+        <PasswordInput
           label="New password"
-          type="password"
           required
+          autoComplete="new-password"
+          hint="Minimum 6 characters (longer passwords recommended)"
           value={newPassword}
           onChange={(e) => setNewPassword(e.target.value)}
         />
-        <Input
+        <PasswordInput
           label="Confirm new password"
-          type="password"
           required
+          autoComplete="new-password"
           value={confirmPassword}
           onChange={(e) => setConfirmPassword(e.target.value)}
         />

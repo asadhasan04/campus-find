@@ -87,29 +87,31 @@ describe('CAMPUS FIND API core routes, OTP & security guards', () => {
     expect(res.body.error.code).toBe('UNAUTHORIZED');
   });
 
-  it('rejects non-college email domains on registration', async () => {
-    const res = await request(app).post('/api/v1/auth/register').send({
-      fullName: 'Aarav Sharma',
-      email: 'aarav@gmail.com',
-      password: 'StrongPassword@123',
-      confirmPassword: 'StrongPassword@123',
-      department: 'Computer Science',
-      course: 'B.Tech',
-      yearOfStudy: '3rd Year',
-      designation: 'STUDENT',
-      acceptedConductPolicy: true,
-    });
+  it('rejects non-RNSIT email domains (including gmail.com and college.edu) on registration', async () => {
+    for (const badEmail of ['aarav@gmail.com', 'student@college.edu']) {
+      const res = await request(app).post('/api/v1/auth/register').send({
+        fullName: 'Aarav Sharma',
+        email: badEmail,
+        password: 'password123',
+        confirmPassword: 'password123',
+        department: 'Computer Science',
+        course: 'B.Tech',
+        yearOfStudy: '3rd Year',
+        designation: 'STUDENT',
+        acceptedConductPolicy: true,
+      });
 
-    expect(res.status).toBe(400);
-    expect(res.body.error.code).toBe('DISALLOWED_EMAIL_DOMAIN');
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    }
   });
 
-  it('prevents self-registration with STAFF designation', async () => {
+  it('prevents self-registration with STAFF designation even with @rnsit.ac.in email', async () => {
     const res = await request(app).post('/api/v1/auth/register').send({
       fullName: 'Office Staff',
-      email: 'staff.test@college.edu',
-      password: 'StrongPassword@123',
-      confirmPassword: 'StrongPassword@123',
+      email: 'staff.test@rnsit.ac.in',
+      password: 'password123',
+      confirmPassword: 'password123',
       department: 'Administration',
       designation: 'STAFF',
       acceptedConductPolicy: true,
@@ -119,26 +121,48 @@ describe('CAMPUS FIND API core routes, OTP & security guards', () => {
     expect(res.body.error.code).toBe('STAFF_PROVISIONING_REQUIRED');
   });
 
-  it('never leaks OTPs in registration response and reports honest email status', async () => {
-    const res = await request(app).post('/api/v1/auth/register').send({
-      fullName: 'Test Student',
-      email: 'test.student@college.edu',
-      password: 'StrongPassword@123',
-      confirmPassword: 'StrongPassword@123',
+  it('accepts 6-character and longer passwords for @rnsit.ac.in registration, normalizes case/whitespace, and rejects < 6 chars', async () => {
+    const shortRes = await request(app).post('/api/v1/auth/register').send({
+      fullName: 'Short Pass',
+      email: 'short@rnsit.ac.in',
+      password: '12345',
+      confirmPassword: '12345',
       department: 'Computer Science',
       designation: 'STUDENT',
       acceptedConductPolicy: true,
     });
+    expect(shortRes.status).toBe(400);
 
-    expect(res.status).toBe(201);
-    expect(res.body.data.devOtpPreview).toBeUndefined();
-    expect(res.body.data.emailDeliveryStatus).toBe('NOT_CONFIGURED');
+    const exact6Res = await request(app).post('/api/v1/auth/register').send({
+      fullName: 'Six Char Student',
+      email: '  Student6@RNSIT.AC.IN  ',
+      password: 'abc123',
+      confirmPassword: 'abc123',
+      department: 'Computer Science',
+      designation: 'STUDENT',
+      acceptedConductPolicy: true,
+    });
+    expect(exact6Res.status).toBe(201);
+    expect(exact6Res.body.data.user.email).toBe('student6@rnsit.ac.in');
+    expect(exact6Res.body.data.devOtpPreview).toBeUndefined();
+    expect(exact6Res.body.data.emailDeliveryStatus).toBe('NOT_CONFIGURED');
+
+    const longRes = await request(app).post('/api/v1/auth/register').send({
+      fullName: 'Long Pass Student',
+      email: 'student.long@rnsit.ac.in',
+      password: 'VeryLongCampusPassword2026WithoutTruncation',
+      confirmPassword: 'VeryLongCampusPassword2026WithoutTruncation',
+      department: 'Computer Science',
+      designation: 'STUDENT',
+      acceptedConductPolicy: true,
+    });
+    expect(longRes.status).toBe(201);
   });
 
   it('enforces 60-second resend cooldown and max 5 OTP attempts', async () => {
     mockPrisma.user.findUnique.mockResolvedValue({
       id: 'u-1',
-      email: 'student@college.edu',
+      email: 'student@rnsit.ac.in',
       emailVerified: false,
       role: { name: 'STUDENT' },
     });
@@ -149,7 +173,7 @@ describe('CAMPUS FIND API core routes, OTP & security guards', () => {
 
     const cooldownRes = await request(app)
       .post('/api/v1/auth/resend-verification')
-      .send({ email: 'student@college.edu' });
+      .send({ email: 'student@rnsit.ac.in' });
     expect(cooldownRes.status).toBe(429);
     expect(cooldownRes.body.error.code).toBe('OTP_RESEND_COOLDOWN');
 
@@ -162,7 +186,7 @@ describe('CAMPUS FIND API core routes, OTP & security guards', () => {
 
     const maxAttemptRes = await request(app)
       .post('/api/v1/auth/verify-email')
-      .send({ email: 'student@college.edu', otp: '123456' });
+      .send({ email: 'student@rnsit.ac.in', otp: '123456' });
     expect(maxAttemptRes.status).toBe(429);
     expect(maxAttemptRes.body.error.code).toBe('OTP_MAX_ATTEMPTS_EXCEEDED');
   });

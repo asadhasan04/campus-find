@@ -61,6 +61,7 @@ export default function ForgotPasswordPage() {
               label="College email"
               type="email"
               required
+              placeholder="student@rnsit.ac.in"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />

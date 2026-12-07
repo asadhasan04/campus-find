@@ -1,19 +1,30 @@
 import { z } from 'zod';
 
-const strongPasswordSchema = z
+export const PASSWORD_MIN_LENGTH = 6;
+export const PASSWORD_MAX_LENGTH = 128;
+export const ALLOWED_STUDENT_EMAIL_DOMAIN = 'rnsit.ac.in';
+
+const passwordSchema = z
   .string()
-  .min(10, 'Password must be at least 10 characters long')
-  .max(128, 'Password cannot exceed 128 characters')
-  .regex(/[A-Z]/, 'Password must include at least one uppercase letter')
-  .regex(/[a-z]/, 'Password must include at least one lowercase letter')
-  .regex(/[0-9]/, 'Password must include at least one number')
-  .regex(/[^A-Za-z0-9]/, 'Password must include at least one special character');
+  .min(PASSWORD_MIN_LENGTH, 'Password must be at least 6 characters long')
+  .max(PASSWORD_MAX_LENGTH, 'Password cannot exceed 128 characters');
+
+const normalizedEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .email('Enter a valid email address');
 
 export const registerSchema = z
   .object({
     fullName: z.string().trim().min(2, 'Full name is required').max(120),
-    email: z.string().trim().toLowerCase().email('Enter a valid college email address'),
-    password: strongPasswordSchema,
+    email: normalizedEmailSchema.refine(
+      (val) => val.split('@')[1] === ALLOWED_STUDENT_EMAIL_DOMAIN,
+      {
+        message: 'Only @rnsit.ac.in college email addresses are allowed (e.g., student@rnsit.ac.in)',
+      }
+    ),
+    password: passwordSchema,
     confirmPassword: z.string(),
     department: z.string().trim().min(2, 'Department is required').max(100),
     course: z.string().trim().max(100).optional().nullable(),
@@ -31,7 +42,7 @@ export const registerSchema = z
   });
 
 export const loginSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Enter a valid email address'),
+  email: normalizedEmailSchema,
   password: z.string().min(1, 'Password is required'),
   mfaCode: z
     .string()
@@ -41,23 +52,23 @@ export const loginSchema = z.object({
 });
 
 export const verifyEmailSchema = z.object({
-  email: z.string().trim().toLowerCase().email(),
+  email: normalizedEmailSchema,
   otp: z.string().trim().regex(/^\d{6}$/, 'Verification code must be 6 digits'),
 });
 
 export const resendVerificationSchema = z.object({
-  email: z.string().trim().toLowerCase().email(),
+  email: normalizedEmailSchema,
 });
 
 export const forgotPasswordSchema = z.object({
-  email: z.string().trim().toLowerCase().email('Enter your registered college email'),
+  email: normalizedEmailSchema,
 });
 
 export const resetPasswordSchema = z
   .object({
-    email: z.string().trim().toLowerCase().email(),
+    email: normalizedEmailSchema,
     token: z.string().trim().min(6, 'Reset code or token is required'),
-    newPassword: strongPasswordSchema,
+    newPassword: passwordSchema,
     confirmPassword: z.string(),
   })
   .refine((d) => d.newPassword === d.confirmPassword, {

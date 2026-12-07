@@ -1,5 +1,5 @@
 import type { AuthUserDTO, RoleName } from '@campus-find/types';
-import { isAllowedCollegeEmail } from '@campus-find/shared';
+import { isAllowedCollegeEmail, normalizeEmail } from '@campus-find/shared';
 import type { LoginInput, RegisterInput } from '@campus-find/validation';
 import { env } from '../../config/env.js';
 import { recordAuditLog } from '../../lib/audit.js';
@@ -66,11 +66,13 @@ export function toAuthUserDTO(user: {
 }
 
 export async function registerUser(input: RegisterInput, ctx: RequestContext) {
-  if (!isAllowedCollegeEmail(input.email, env.allowedEmailDomains)) {
+  const normalizedEmail = normalizeEmail(input.email);
+
+  if (!isAllowedCollegeEmail(normalizedEmail, env.allowedEmailDomains)) {
     throw new AppError(
       400,
       'DISALLOWED_EMAIL_DOMAIN',
-      `Only approved college email domains (${env.allowedEmailDomains.join(', ')}) are permitted`
+      `Only approved college email domains (${env.allowedEmailDomains.map((d) => `@${d}`).join(', ')}) are permitted for registration`
     );
   }
 
@@ -82,7 +84,7 @@ export async function registerUser(input: RegisterInput, ctx: RequestContext) {
     );
   }
 
-  const existing = await prisma.user.findUnique({ where: { email: input.email } });
+  const existing = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (existing) {
     throw new AppError(409, 'EMAIL_EXISTS', 'An account with this college email already exists');
   }
@@ -100,7 +102,7 @@ export async function registerUser(input: RegisterInput, ctx: RequestContext) {
     const created = await tx.user.create({
       data: {
         fullName: input.fullName,
-        email: input.email,
+        email: normalizedEmail,
         passwordHash,
         department: input.department,
         course: input.course ?? null,
@@ -153,8 +155,9 @@ export async function registerUser(input: RegisterInput, ctx: RequestContext) {
 }
 
 export async function verifyUserEmail(email: string, otp: string, ctx: RequestContext) {
+  const normalizedEmail = normalizeEmail(email);
   const user = await prisma.user.findUnique({
-    where: { email: email.toLowerCase() },
+    where: { email: normalizedEmail },
     include: { role: true },
   });
 
@@ -243,7 +246,8 @@ export async function verifyUserEmail(email: string, otp: string, ctx: RequestCo
 }
 
 export async function resendVerificationOtp(email: string) {
-  const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  const normalizedEmail = normalizeEmail(email);
+  const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (!user || user.emailVerified) {
     return { sent: true, emailDeliveryStatus: 'NOT_APPLICABLE' as const };
   }
@@ -306,8 +310,9 @@ export async function resendVerificationOtp(email: string) {
 }
 
 export async function loginUser(input: LoginInput, ctx: RequestContext) {
+  const normalizedEmail = normalizeEmail(input.email);
   const user = await prisma.user.findUnique({
-    where: { email: input.email },
+    where: { email: normalizedEmail },
     include: { role: true },
   });
 
@@ -530,7 +535,8 @@ export async function logoutSession(sessionId: string, userId: string, ctx: Requ
 }
 
 export async function requestPasswordReset(email: string, ctx: RequestContext) {
-  const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  const normalizedEmail = normalizeEmail(email);
+  const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (!user) {
     return { sent: true, emailDeliveryStatus: 'NOT_APPLICABLE' as const };
   }
@@ -595,7 +601,8 @@ export async function resetUserPassword(
   newPassword: string,
   ctx: RequestContext
 ) {
-  const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
+  const normalizedEmail = normalizeEmail(email);
+  const user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
   if (!user) {
     throw new AppError(400, 'INVALID_RESET_TOKEN', 'Invalid or expired reset code');
   }

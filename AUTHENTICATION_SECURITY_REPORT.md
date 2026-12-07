@@ -18,6 +18,9 @@
   - RFC-6238 TOTP MFA (`setupMfa`, `verifyAndEnableMfa`) with AES-256-GCM encrypted secret (`mfaSecretEncrypted`).
   - `SUPER_ADMIN` actions require `mfaVerified: true` (`403 MFA_REQUIRED` otherwise).
   - 5 failed logins trigger a 15-minute lockout (`423 ACCOUNT_LOCKED`).
+- **College Domain & Password Rules:**
+  - Registration restricted to `@rnsit.ac.in` (`ALLOWED_EMAIL_DOMAINS=rnsit.ac.in`), with whitespace trimming and lowercase normalization across all auth flows. Existing privileged admin/staff accounts remain able to sign in without lockout.
+  - Password minimum length set to **6 characters** (`max 128`, no truncation) across `@campus-find/validation`, API, Web, and Mobile, with Lucide/Ionicons show/hide password toggle (`PasswordInput` / `PasswordField`).
 - **HTTP & Input Hardening:** Helmet headers, strict CORS origin allowlist, Zod validation on all inputs, Multer MIME whitelist (`image/jpeg`, `image/png`, `image/webp`) + Sharp EXIF stripping, path traversal rejection on `/api/v1/media/*`, and hash-chained `audit_logs` protected by a PostgreSQL immutability trigger.
 
 ## 2. Security Audit Test Results

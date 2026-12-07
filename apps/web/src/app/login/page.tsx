@@ -7,7 +7,7 @@ import { ShieldCheck } from 'lucide-react';
 import type { AuthUserDTO } from '@campus-find/types';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/Button';
-import { Input } from '@/components/ui/Input';
+import { Input, PasswordInput } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
 import { ApiClientError, apiRequest } from '@/lib/api';
@@ -76,7 +76,7 @@ export default function LoginPage() {
               Sign in to CAMPUS FIND
             </h1>
             <p className="mt-1 text-sm text-[#6B7280]">
-              Use your verified college email address to manage reports and claims.
+              Use your RNSIT college email address (e.g. student@rnsit.ac.in) to manage reports and claims.
             </p>
           </div>
 
@@ -95,14 +95,13 @@ export default function LoginPage() {
               type="email"
               required
               autoComplete="email"
-              placeholder="student@college.edu"
+              placeholder="student@rnsit.ac.in"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
             />
 
-            <Input
+            <PasswordInput
               label="Password"
-              type="password"
               required
               autoComplete="current-password"
               value={password}

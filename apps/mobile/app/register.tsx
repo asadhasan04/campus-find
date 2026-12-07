@@ -13,6 +13,7 @@ import { useRouter } from 'expo-router';
 import { colors, radius, spacing } from '@campus-find/design-system';
 import { NO_FORCED_REWARD_POLICY } from '@campus-find/shared';
 import { registerSchema } from '@campus-find/validation';
+import { PasswordField } from '@/components/PasswordField';
 import { mobileApiRequest } from '@/lib/api';
 
 export default function MobileRegisterScreen() {
@@ -73,7 +74,7 @@ export default function MobileRegisterScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.heading}>College Registration</Text>
       <Text style={styles.subtitle}>
-        Register using your approved college email domain.
+        Register using your @rnsit.ac.in college email address.
       </Text>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -100,7 +101,7 @@ export default function MobileRegisterScreen() {
         style={styles.input}
       />
       <TextInput
-        placeholder="College Email (e.g. name@college.edu)"
+        placeholder="College Email (e.g. student@rnsit.ac.in)"
         placeholderTextColor={colors.textMuted}
         autoCapitalize="none"
         keyboardType="email-address"
@@ -131,21 +132,16 @@ export default function MobileRegisterScreen() {
           style={styles.input}
         />
       ) : null}
-      <TextInput
-        placeholder="Password (min 10 chars, mixed case, number, symbol)"
-        placeholderTextColor={colors.textMuted}
-        secureTextEntry
+      <PasswordField
+        placeholder="Password"
+        hint="Minimum 6 characters (longer passwords recommended)"
         value={password}
         onChangeText={setPassword}
-        style={styles.input}
       />
-      <TextInput
+      <PasswordField
         placeholder="Confirm Password"
-        placeholderTextColor={colors.textMuted}
-        secureTextEntry
         value={confirmPassword}
         onChangeText={setConfirmPassword}
-        style={styles.input}
       />
 
       <View style={styles.policyBox}>

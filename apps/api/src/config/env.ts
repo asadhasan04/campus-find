@@ -28,8 +28,8 @@ const envSchema = z.object({
     .regex(/^[0-9a-fA-F]{64}$/, 'ENCRYPTION_KEY must be a 64-char hex string (32 bytes)')
     .default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
   MFA_ISSUER: z.string().default('CAMPUS FIND'),
-  ALLOWED_EMAIL_DOMAINS: z.string().default('college.edu,campus.edu,student.college.edu'),
-  COLLEGE_NAME: z.string().default('Campus Find Partner College'),
+  ALLOWED_EMAIL_DOMAINS: z.string().default('rnsit.ac.in'),
+  COLLEGE_NAME: z.string().default('RNS Institute of Technology'),
   RESEND_API_KEY: z.string().optional(),
   RESEND_FROM: z.string().default('CAMPUS FIND <onboarding@resend.dev>'),
   RESEND_WEBHOOK_SECRET: z.string().optional(),

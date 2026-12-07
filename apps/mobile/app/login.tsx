@@ -4,6 +4,7 @@ import { Link, useRouter } from 'expo-router';
 import { colors, radius, spacing } from '@campus-find/design-system';
 import type { AuthUserDTO } from '@campus-find/types';
 import { useMobileAuth } from '@/context/AuthContext';
+import { PasswordField } from '@/components/PasswordField';
 import { MobileApiError, mobileApiRequest } from '@/lib/api';
 
 export default function MobileLoginScreen() {
@@ -60,7 +61,7 @@ export default function MobileLoginScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.heading}>Sign in to CAMPUS FIND</Text>
       <Text style={styles.subtitle}>
-        Use your verified college email address to report items and manage claims.
+        Use your RNSIT college email address (e.g. student@rnsit.ac.in) to report items and manage claims.
       </Text>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -71,19 +72,16 @@ export default function MobileLoginScreen() {
         onChangeText={setEmail}
         autoCapitalize="none"
         keyboardType="email-address"
-        placeholder="student@college.edu"
+        placeholder="student@rnsit.ac.in"
         placeholderTextColor={colors.textMuted}
         style={styles.input}
       />
 
-      <Text style={styles.label}>Password</Text>
-      <TextInput
+      <PasswordField
+        label="Password"
         value={password}
         onChangeText={setPassword}
-        secureTextEntry
         placeholder="Password"
-        placeholderTextColor={colors.textMuted}
-        style={styles.input}
       />
 
       {mfaRequired ? (

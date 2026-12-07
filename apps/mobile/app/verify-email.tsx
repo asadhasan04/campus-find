@@ -40,7 +40,7 @@ export default function MobileVerifyEmailScreen() {
         onChangeText={setEmail}
         autoCapitalize="none"
         keyboardType="email-address"
-        placeholder="College email"
+        placeholder="student@rnsit.ac.in"
         placeholderTextColor={colors.textMuted}
         style={styles.input}
       />

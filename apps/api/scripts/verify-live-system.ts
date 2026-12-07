@@ -94,23 +94,54 @@ async function main() {
     const categoryId = cats.data.find((c: { slug: string }) => c.slug === 'wallets-and-money')?.id ?? cats.data[0].id;
     const locationId = locs.data.find((l: { slug: string }) => l.slug === 'library')?.id ?? locs.data[0].id;
 
-    // 2. Register Student A & Finder B via real HTTP + PostgreSQL
+    // 2. Register Student A & Finder B via real HTTP + PostgreSQL using @rnsit.ac.in
     const ts = Date.now();
-    const emailA = `audit.a.${ts}@college.edu`;
-    const emailB = `audit.b.${ts}@college.edu`;
+    const emailA = `student.a.${ts}@rnsit.ac.in`;
+    const emailB = `student.b.${ts}@rnsit.ac.in`;
+    // Keep staff/admin on legacy/administrative domain to confirm privileged login is not locked out
     const emailStaff1 = `audit.staff1.${ts}@college.edu`;
     const emailStaff2 = `audit.staff2.${ts}@college.edu`;
     const emailAdmin = `audit.admin.${ts}@college.edu`;
-    const password = 'AuditStrongPass@2026!';
+    const password6 = 'abc123';
+    const passwordLong = 'AuditStrongPass@2026LongerThanSix!';
+    const password = passwordLong;
+
+    // Verify unsupported domain & <6 char password are rejected
+    const badDomainReg = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Rejected Domain',
+        email: `rejected.${ts}@college.edu`,
+        password: password6,
+        confirmPassword: password6,
+        department: 'CSE',
+        designation: 'STUDENT',
+        acceptedConductPolicy: true,
+      }),
+    });
+    const shortPassReg = await fetch(`${baseUrl}/api/v1/auth/register`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        fullName: 'Short Pass',
+        email: `short.${ts}@rnsit.ac.in`,
+        password: '12345',
+        confirmPassword: '12345',
+        department: 'CSE',
+        designation: 'STUDENT',
+        acceptedConductPolicy: true,
+      }),
+    });
 
     const regA = await fetch(`${baseUrl}/api/v1/auth/register`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         fullName: 'Audit Student A',
-        email: emailA,
-        password,
-        confirmPassword: password,
+        email: `  ${emailA.toUpperCase()}  `,
+        password: password6,
+        confirmPassword: password6,
         department: 'Computer Science',
         course: 'B.Tech',
         yearOfStudy: '3rd Year',
@@ -125,8 +156,8 @@ async function main() {
       body: JSON.stringify({
         fullName: 'Audit Finder B',
         email: emailB,
-        password,
-        confirmPassword: password,
+        password: passwordLong,
+        confirmPassword: passwordLong,
         department: 'Physics',
         designation: 'STUDENT',
         acceptedConductPolicy: true,
@@ -213,11 +244,17 @@ async function main() {
       }),
     ]);
 
-    // 3. Logins + Refresh Token Rotation + Admin MFA Enforcement
+    // 3. Logins (including 6-char password, wrong password, and long password)
+    const wrongPassLogin = await fetch(`${baseUrl}/api/v1/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: emailA, password: 'wrongpassword' }),
+    });
+
     const loginA = await fetch(`${baseUrl}/api/v1/auth/login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: emailA, password }),
+      body: JSON.stringify({ email: `  ${emailA.toUpperCase()} `, password: password6 }),
     }).then((r) => r.json());
 
     const loginB = await fetch(`${baseUrl}/api/v1/auth/login`, {
@@ -437,6 +474,13 @@ async function main() {
 
     results.workflow = {
       healthOk: health.success,
+      rejectedUnsupportedDomainStatus: badDomainReg.status,
+      rejectedShortPasswordStatus: shortPassReg.status,
+      normalizedRnsitEmail: regA.data.user.email,
+      wrongPasswordLoginStatus: wrongPassLogin.status,
+      rnsitSixCharLoginOk: Boolean(loginA.data?.accessToken),
+      rnsitLongPasswordLoginOk: Boolean(loginB.data?.accessToken),
+      privilegedNonRnsitStaffLoginOk: Boolean(loginStaff1.data?.accessToken),
       emailDeliveryStatusRecorded: regA.data.emailDeliveryStatus,
       resendCooldownStatus: cooldownRes.status,
       badOtpStatus: badOtpRes.status,
@@ -459,7 +503,8 @@ async function main() {
     };
     results.performance = { perf50, perf100 };
 
-    // Clean up synthetic audit users/items so localhost stays clean (taxonomy & roles preserved)
+    // Note: Users with audit_logs rows are intentionally preserved because trg_audit_logs_no_update blocks deletion
+    // Restrict synthetic test accounts cleanly instead of deleting audited records
     await prisma.notification.deleteMany({
       where: { userId: { in: [regA.data.user.id, regB.data.user.id, staff1.id, staff2.id, admin.id] } },
     });
@@ -468,9 +513,12 @@ async function main() {
     });
     await prisma.custodyRecord.deleteMany({ where: { itemId: foundItem.data.id } });
     await prisma.claim.deleteMany({ where: { itemId: foundItem.data.id } });
+    await prisma.itemStatusHistory.deleteMany({ where: { itemId: { in: [lostItem.data.id, foundItem.data.id] } } });
+    await prisma.match.deleteMany({ where: { lostItemId: lostItem.data.id } });
     await prisma.item.deleteMany({ where: { id: { in: [lostItem.data.id, foundItem.data.id] } } });
-    await prisma.user.deleteMany({
+    await prisma.user.updateMany({
       where: { id: { in: [regA.data.user.id, regB.data.user.id, staff1.id, staff2.id, admin.id] } },
+      data: { isRestricted: true, restrictedReason: 'Synthetic audit test cleanup' },
     });
 
     console.log(JSON.stringify(results, null, 2));

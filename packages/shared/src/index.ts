@@ -151,9 +151,20 @@ export function computeItemMatchScore(
   return { score, breakdown };
 }
 
-export function isAllowedCollegeEmail(email: string, allowedDomains: string[]): boolean {
-  const parts = email.trim().toLowerCase().split('@');
-  if (parts.length !== 2) return false;
+export const COLLEGE_EMAIL_DOMAIN = 'rnsit.ac.in';
+export const DEFAULT_ALLOWED_EMAIL_DOMAINS = [COLLEGE_EMAIL_DOMAIN] as const;
+
+export function normalizeEmail(email: string): string {
+  return email.trim().toLowerCase();
+}
+
+export function isAllowedCollegeEmail(
+  email: string,
+  allowedDomains: readonly string[] = DEFAULT_ALLOWED_EMAIL_DOMAINS
+): boolean {
+  const normalized = normalizeEmail(email);
+  const parts = normalized.split('@');
+  if (parts.length !== 2 || !parts[0]) return false;
   const domain = parts[1];
   return allowedDomains.some((allowed) => domain === allowed.trim().toLowerCase());
 }

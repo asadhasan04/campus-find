@@ -7,7 +7,7 @@ import { NO_FORCED_REWARD_POLICY } from '@campus-find/shared';
 import { registerSchema } from '@campus-find/validation';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/Button';
-import { Input, Select } from '@/components/ui/Input';
+import { Input, PasswordInput, Select } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { ApiClientError, apiRequest } from '@/lib/api';
 
@@ -99,7 +99,7 @@ export default function RegisterPage() {
               Create your CAMPUS FIND account
             </h1>
             <p className="mt-1 text-sm text-[#6B7280]">
-              Only approved college email domains are accepted. Lost &amp; Found office staff accounts are provisioned by college administration.
+              Students and faculty register with their @rnsit.ac.in email. Lost &amp; Found office staff accounts are provisioned by college administration.
             </p>
           </div>
 
@@ -141,8 +141,8 @@ export default function RegisterPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               error={fieldErrors.email}
-              hint="Must match an approved college domain (e.g. @college.edu)"
-              placeholder="aarav.sharma@college.edu"
+              hint="Must be an @rnsit.ac.in address (e.g., student@rnsit.ac.in)"
+              placeholder="student@rnsit.ac.in"
             />
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -178,19 +178,19 @@ export default function RegisterPage() {
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-              <Input
+              <PasswordInput
                 label="Password"
-                type="password"
                 required
+                autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 error={fieldErrors.password}
-                hint="Min 10 chars, upper, lower, number & symbol"
+                hint="Minimum 6 characters (longer passwords recommended)"
               />
-              <Input
+              <PasswordInput
                 label="Confirm password"
-                type="password"
                 required
+                autoComplete="new-password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 error={fieldErrors.confirmPassword}
