@@ -19,6 +19,7 @@ import { misconductRouter } from './modules/misconduct/misconduct.routes.js';
 import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { taxonomyRouter } from './modules/taxonomy/taxonomy.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
+import { webhooksRouter } from './modules/webhooks/webhooks.routes.js';
 
 export function createApp() {
   const app = express();
@@ -87,6 +88,7 @@ export function createApp() {
   app.use('/api/v1', messagesRouter);
   app.use('/api/v1/media', mediaRouter);
   app.use('/api/v1/notifications', notificationsRouter);
+  app.use('/api/v1/webhooks', webhooksRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);

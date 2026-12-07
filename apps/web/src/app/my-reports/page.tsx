@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/DataStates';
 import { ItemCard } from '@/components/ui/ItemCard';
 import { useAuth } from '@/context/AuthContext';
-import { ApiClientError, API_URL, getAccessToken } from '@/lib/api';
+import { apiRequest } from '@/lib/api';
 
 export default function MyReportsPage() {
   const router = useRouter();
@@ -32,22 +32,9 @@ export default function MyReportsPage() {
     setLoading(true);
     setError(null);
     try {
-      const token = getAccessToken();
-      const res = await fetch(`${API_URL}/items/my?page=${page}&limit=12`, {
-        headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-        credentials: 'include',
-      });
-      const json = (await res.json()) as {
-        success: boolean;
-        data: PublicItemDTO[];
-        meta?: { totalPages: number };
-        error?: { message: string };
-      };
-      if (!res.ok || !json.success) {
-        throw new ApiClientError(res.status, 'LOAD_FAILED', json.error?.message || 'Unable to load reports');
-      }
-      setItems(json.data);
-      setTotalPages(json.meta?.totalPages ?? 1);
+      const data = await apiRequest<PublicItemDTO[]>(`/items/my?page=${page}&limit=12`);
+      setItems(data);
+      setTotalPages(1);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to load report history.');
     } finally {

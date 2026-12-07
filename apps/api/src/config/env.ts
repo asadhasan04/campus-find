@@ -30,11 +30,15 @@ const envSchema = z.object({
   MFA_ISSUER: z.string().default('CAMPUS FIND'),
   ALLOWED_EMAIL_DOMAINS: z.string().default('college.edu,campus.edu,student.college.edu'),
   COLLEGE_NAME: z.string().default('Campus Find Partner College'),
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM: z.string().default('CAMPUS FIND <onboarding@resend.dev>'),
+  RESEND_WEBHOOK_SECRET: z.string().optional(),
   SMTP_HOST: z.string().optional(),
   SMTP_PORT: z.coerce.number().optional(),
   SMTP_USER: z.string().optional(),
   SMTP_PASS: z.string().optional(),
   SMTP_FROM: z.string().default('CAMPUS FIND <noreply@college.edu>'),
+  UPLOAD_DIR: z.string().optional(),
 });
 
 const parsed = envSchema.safeParse(process.env);

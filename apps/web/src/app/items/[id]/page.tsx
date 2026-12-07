@@ -26,7 +26,7 @@ import { ConfirmDialog, Modal } from '@/components/ui/Modal';
 import { ItemStatusBadge, ItemTypeBadge } from '@/components/ui/StatusBadge';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
-import { ApiClientError, apiRequest, API_URL, getAccessToken } from '@/lib/api';
+import { ApiClientError, apiRequest } from '@/lib/api';
 
 interface ItemDetailPayload extends PublicItemDTO {
   statusHistory: Array<{
@@ -138,12 +138,9 @@ export default function ItemDetailPage() {
       if (evidenceFiles.length > 0) {
         const formData = new FormData();
         evidenceFiles.slice(0, 4).forEach((f) => formData.append('images', f));
-        const token = getAccessToken();
-        await fetch(`${API_URL}/claims/${created.id}/evidence`, {
+        await apiRequest(`/claims/${created.id}/evidence`, {
           method: 'POST',
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
           body: formData,
-          credentials: 'include',
         });
       }
 

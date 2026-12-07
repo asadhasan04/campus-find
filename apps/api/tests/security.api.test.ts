@@ -4,7 +4,7 @@ import request from 'supertest';
 import sharp from 'sharp';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { signAccessToken } from '../src/lib/jwt.js';
-import { stripExifAndStoreImage } from '../src/lib/storage.js';
+import { resolveUploadRoot, stripExifAndStoreImage } from '../src/lib/storage.js';
 
 const { mockPrisma } = vi.hoisted(() => {
   const STUDENT_ID = '55555555-5555-4555-8555-555555555555';
@@ -153,7 +153,7 @@ describe('Phase 6 Cybersecurity & Hardening Suite', () => {
     expect(stored.publicUrl).toBeNull();
     expect(stored.storageKey.startsWith('private-evidence/')).toBe(true);
 
-    await fs.rm(path.resolve(process.cwd(), 'uploads', 'private-evidence', 'test-security'), {
+    await fs.rm(path.resolve(resolveUploadRoot(), 'private-evidence', 'test-security'), {
       recursive: true,
       force: true,
     });

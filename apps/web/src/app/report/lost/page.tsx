@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/Button';
 import { Input, Select } from '@/components/ui/Input';
 import { useToast } from '@/components/ui/Toast';
 import { useAuth } from '@/context/AuthContext';
-import { ApiClientError, apiRequest, API_URL, getAccessToken } from '@/lib/api';
+import { ApiClientError, apiRequest } from '@/lib/api';
 
 export default function ReportLostPage() {
   const router = useRouter();
@@ -98,12 +98,9 @@ export default function ReportLostPage() {
         formData.append('visibility', 'PUBLIC');
         files.slice(0, 5).forEach((f) => formData.append('images', f));
 
-        const token = getAccessToken();
-        await fetch(`${API_URL}/items/${item.id}/images`, {
+        await apiRequest(`/items/${item.id}/images`, {
           method: 'POST',
-          headers: token ? { Authorization: `Bearer ${token}` } : undefined,
           body: formData,
-          credentials: 'include',
         });
       }
 

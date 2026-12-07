@@ -59,18 +59,25 @@ export default function RegisterPage() {
 
     setSubmitting(true);
     try {
-      const res = await apiRequest<{ devOtpPreview?: string }>('/auth/register', {
+      const res = await apiRequest<{
+        emailDeliveryStatus: 'PROVIDER_ACCEPTED' | 'FAILED' | 'NOT_CONFIGURED';
+        emailDeliveryNote?: string;
+      }>('/auth/register', {
         method: 'POST',
         body: JSON.stringify(parsed.data),
       });
 
-      showToast(
-        res.devOtpPreview
-          ? `Account created! Dev verification code: ${res.devOtpPreview}`
-          : 'Account created! Check your college email for the verification code.',
-        'success'
+      if (res.emailDeliveryStatus === 'PROVIDER_ACCEPTED') {
+        showToast('Account created! Check your college email for the 6-digit verification code.', 'success');
+      } else {
+        showToast(
+          res.emailDeliveryNote || 'Account created, but email delivery is not configured yet.',
+          'info'
+        );
+      }
+      router.push(
+        `/verify-email?email=${encodeURIComponent(parsed.data.email)}&delivery=${encodeURIComponent(res.emailDeliveryStatus)}`
       );
-      router.push(`/verify-email?email=${encodeURIComponent(parsed.data.email)}`);
     } catch (err) {
       if (err instanceof ApiClientError) {
         setServerError(err.message);

@@ -11,8 +11,11 @@
     "test": "vitest run",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
+    "db:push": "prisma db push",
     "db:deploy": "prisma migrate deploy",
-    "db:seed": "tsx prisma/seed.ts"
+    "db:constraints": "tsx scripts/apply-constraints.ts",
+    "db:seed": "tsx prisma/seed.ts",
+    "db:local-pg": "tsx scripts/local-pg-server.ts"
   },
   "dependencies": {
     "@campus-find/shared": "*",
@@ -33,15 +36,17 @@
     "zod": "^3.24.2"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.2",
+    "@electric-sql/pglite-socket": "^0.3.2",
     "@types/cookie-parser": "^1.4.8",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.1",
     "@types/jsonwebtoken": "^9.0.9",
     "@types/multer": "^2.0.0",
+    "@types/supertest": "^6.0.3",
     "@types/swagger-ui-express": "^4.1.8",
     "prisma": "^6.6.0",
     "supertest": "^7.1.0",
-    "@types/supertest": "^6.0.3",
     "tsx": "^4.19.3",
     "typescript": "^5.8.2",
     "vitest": "^3.1.1"

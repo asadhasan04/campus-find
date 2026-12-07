@@ -25,7 +25,9 @@ import { AppError } from '../../middleware/errorHandler.js';
 
 const MAX_FAILED_LOGIN_ATTEMPTS = 5;
 const LOCKOUT_DURATION_MS = 15 * 60 * 1000;
-const VERIFICATION_TTL_MS = 15 * 60 * 1000;
+const VERIFICATION_TTL_MS = 5 * 60 * 1000; // 5-minute OTP expiry
+const OTP_MAX_ATTEMPTS = 5;
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000; // 60-second resend cooldown
 const REFRESH_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 export interface RequestContext {
@@ -122,10 +124,11 @@ export async function registerUser(input: RegisterInput, ctx: RequestContext) {
     return created;
   });
 
-  await sendTransactionalEmail({
+  const emailResult = await sendTransactionalEmail({
     to: user.email,
+    purpose: 'EMAIL_VERIFICATION_OTP',
     subject: 'CAMPUS FIND — Verify your college email',
-    text: `Your CAMPUS FIND verification code is ${otp}. It expires in 15 minutes.`,
+    text: `Your CAMPUS FIND verification code is ${otp}. It expires in 5 minutes.`,
   });
 
   await recordAuditLog({
@@ -133,14 +136,19 @@ export async function registerUser(input: RegisterInput, ctx: RequestContext) {
     action: 'AUTH_REGISTER',
     entity: 'user',
     entityId: user.id,
-    metadata: { designation: user.designation, department: user.department },
+    metadata: {
+      designation: user.designation,
+      department: user.department,
+      emailDeliveryStatus: emailResult.status,
+    },
     ...ctx,
   });
 
   return {
     user: toAuthUserDTO(user),
     verificationRequired: true,
-    ...(env.NODE_ENV === 'development' || env.NODE_ENV === 'test' ? { devOtpPreview: otp } : {}),
+    emailDeliveryStatus: emailResult.status,
+    ...(emailResult.errorMessage ? { emailDeliveryNote: emailResult.errorMessage } : {}),
   };
 }
 
@@ -168,8 +176,46 @@ export async function verifyUserEmail(email: string, otp: string, ctx: RequestCo
     orderBy: { createdAt: 'desc' },
   });
 
-  if (!token || token.tokenHash !== sha256(otp)) {
+  if (!token) {
     throw new AppError(400, 'INVALID_VERIFICATION', 'Invalid or expired verification code');
+  }
+
+  if (token.attemptCount >= OTP_MAX_ATTEMPTS) {
+    await prisma.verificationToken.update({
+      where: { id: token.id },
+      data: { usedAt: new Date() },
+    });
+    throw new AppError(
+      429,
+      'OTP_MAX_ATTEMPTS_EXCEEDED',
+      'Maximum verification attempts exceeded. Request a new 6-digit code.'
+    );
+  }
+
+  if (token.tokenHash !== sha256(otp)) {
+    const nextAttempts = token.attemptCount + 1;
+    await prisma.verificationToken.update({
+      where: { id: token.id },
+      data: {
+        attemptCount: nextAttempts,
+        ...(nextAttempts >= OTP_MAX_ATTEMPTS ? { usedAt: new Date() } : {}),
+      },
+    });
+    await recordAuditLog({
+      actorId: user.id,
+      action: 'AUTH_EMAIL_OTP_FAILED',
+      entity: 'user',
+      entityId: user.id,
+      metadata: { attemptCount: nextAttempts },
+      ...ctx,
+    });
+    throw new AppError(
+      400,
+      'INVALID_VERIFICATION',
+      nextAttempts >= OTP_MAX_ATTEMPTS
+        ? 'Maximum verification attempts exceeded. Request a new 6-digit code.'
+        : 'Invalid or expired verification code'
+    );
   }
 
   const updated = await prisma.$transaction(async (tx) => {
@@ -199,28 +245,63 @@ export async function verifyUserEmail(email: string, otp: string, ctx: RequestCo
 export async function resendVerificationOtp(email: string) {
   const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
   if (!user || user.emailVerified) {
-    return { sent: true };
+    return { sent: true, emailDeliveryStatus: 'NOT_APPLICABLE' as const };
+  }
+
+  const latestToken = await prisma.verificationToken.findFirst({
+    where: {
+      userId: user.id,
+      purpose: 'EMAIL_VERIFICATION',
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+  if (
+    latestToken &&
+    Date.now() - latestToken.createdAt.getTime() < OTP_RESEND_COOLDOWN_MS
+  ) {
+    throw new AppError(
+      429,
+      'OTP_RESEND_COOLDOWN',
+      'Please wait 60 seconds before requesting a new verification code'
+    );
   }
 
   const otp = generateNumericOtp(6);
-  await prisma.verificationToken.create({
-    data: {
-      userId: user.id,
-      purpose: 'EMAIL_VERIFICATION',
-      tokenHash: sha256(otp),
-      expiresAt: new Date(Date.now() + VERIFICATION_TTL_MS),
-    },
+  await prisma.$transaction([
+    prisma.verificationToken.updateMany({
+      where: { userId: user.id, purpose: 'EMAIL_VERIFICATION', usedAt: null },
+      data: { usedAt: new Date() },
+    }),
+    prisma.verificationToken.create({
+      data: {
+        userId: user.id,
+        purpose: 'EMAIL_VERIFICATION',
+        tokenHash: sha256(otp),
+        expiresAt: new Date(Date.now() + VERIFICATION_TTL_MS),
+      },
+    }),
+  ]);
+
+  const emailResult = await sendTransactionalEmail({
+    to: user.email,
+    purpose: 'EMAIL_VERIFICATION_RESEND',
+    subject: 'CAMPUS FIND — New email verification code',
+    text: `Your new CAMPUS FIND verification code is ${otp}. It expires in 5 minutes.`,
   });
 
-  await sendTransactionalEmail({
-    to: user.email,
-    subject: 'CAMPUS FIND — New email verification code',
-    text: `Your new CAMPUS FIND verification code is ${otp}. It expires in 15 minutes.`,
-  });
+  if (emailResult.status === 'FAILED') {
+    throw new AppError(
+      502,
+      'EMAIL_PROVIDER_FAILED',
+      emailResult.errorMessage || 'Email provider failed to accept verification message'
+    );
+  }
 
   return {
-    sent: true,
-    ...(env.NODE_ENV === 'development' || env.NODE_ENV === 'test' ? { devOtpPreview: otp } : {}),
+    sent: emailResult.status === 'PROVIDER_ACCEPTED',
+    emailDeliveryStatus: emailResult.status,
+    ...(emailResult.errorMessage ? { emailDeliveryNote: emailResult.errorMessage } : {}),
   };
 }
 
@@ -451,23 +532,45 @@ export async function logoutSession(sessionId: string, userId: string, ctx: Requ
 export async function requestPasswordReset(email: string, ctx: RequestContext) {
   const user = await prisma.user.findUnique({ where: { email: email.toLowerCase() } });
   if (!user) {
-    return { sent: true };
+    return { sent: true, emailDeliveryStatus: 'NOT_APPLICABLE' as const };
+  }
+
+  const latestReset = await prisma.verificationToken.findFirst({
+    where: { userId: user.id, purpose: 'PASSWORD_RESET' },
+    orderBy: { createdAt: 'desc' },
+  });
+  if (
+    latestReset &&
+    Date.now() - latestReset.createdAt.getTime() < OTP_RESEND_COOLDOWN_MS
+  ) {
+    throw new AppError(
+      429,
+      'OTP_RESEND_COOLDOWN',
+      'Please wait 60 seconds before requesting another password reset code'
+    );
   }
 
   const resetCode = generateNumericOtp(6);
-  await prisma.verificationToken.create({
-    data: {
-      userId: user.id,
-      purpose: 'PASSWORD_RESET',
-      tokenHash: sha256(resetCode),
-      expiresAt: new Date(Date.now() + VERIFICATION_TTL_MS),
-    },
-  });
+  await prisma.$transaction([
+    prisma.verificationToken.updateMany({
+      where: { userId: user.id, purpose: 'PASSWORD_RESET', usedAt: null },
+      data: { usedAt: new Date() },
+    }),
+    prisma.verificationToken.create({
+      data: {
+        userId: user.id,
+        purpose: 'PASSWORD_RESET',
+        tokenHash: sha256(resetCode),
+        expiresAt: new Date(Date.now() + VERIFICATION_TTL_MS),
+      },
+    }),
+  ]);
 
-  await sendTransactionalEmail({
+  const emailResult = await sendTransactionalEmail({
     to: user.email,
+    purpose: 'PASSWORD_RESET_OTP',
     subject: 'CAMPUS FIND — Password Reset Code',
-    text: `Your password reset code is ${resetCode}. It expires in 15 minutes.`,
+    text: `Your password reset code is ${resetCode}. It expires in 5 minutes.`,
   });
 
   await recordAuditLog({
@@ -475,12 +578,14 @@ export async function requestPasswordReset(email: string, ctx: RequestContext) {
     action: 'AUTH_PASSWORD_RESET_REQUESTED',
     entity: 'user',
     entityId: user.id,
+    metadata: { emailDeliveryStatus: emailResult.status },
     ...ctx,
   });
 
   return {
-    sent: true,
-    ...(env.NODE_ENV === 'development' || env.NODE_ENV === 'test' ? { devResetPreview: resetCode } : {}),
+    sent: emailResult.status === 'PROVIDER_ACCEPTED',
+    emailDeliveryStatus: emailResult.status,
+    ...(emailResult.errorMessage ? { emailDeliveryNote: emailResult.errorMessage } : {}),
   };
 }
 
@@ -505,7 +610,27 @@ export async function resetUserPassword(
     orderBy: { createdAt: 'desc' },
   });
 
-  if (!record || record.tokenHash !== sha256(token)) {
+  if (!record) {
+    throw new AppError(400, 'INVALID_RESET_TOKEN', 'Invalid or expired reset code');
+  }
+
+  if (record.attemptCount >= OTP_MAX_ATTEMPTS) {
+    await prisma.verificationToken.update({
+      where: { id: record.id },
+      data: { usedAt: new Date() },
+    });
+    throw new AppError(429, 'OTP_MAX_ATTEMPTS_EXCEEDED', 'Maximum reset attempts exceeded. Request a new code.');
+  }
+
+  if (record.tokenHash !== sha256(token)) {
+    const nextAttempts = record.attemptCount + 1;
+    await prisma.verificationToken.update({
+      where: { id: record.id },
+      data: {
+        attemptCount: nextAttempts,
+        ...(nextAttempts >= OTP_MAX_ATTEMPTS ? { usedAt: new Date() } : {}),
+      },
+    });
     throw new AppError(400, 'INVALID_RESET_TOKEN', 'Invalid or expired reset code');
   }
 

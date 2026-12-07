@@ -21,14 +21,17 @@ export default function ForgotPasswordPage() {
     setSubmitting(true);
     setError(null);
     try {
-      const res = await apiRequest<{ devResetPreview?: string }>('/auth/forgot-password', {
+      const res = await apiRequest<{
+        emailDeliveryStatus: string;
+        emailDeliveryNote?: string;
+      }>('/auth/forgot-password', {
         method: 'POST',
         body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
       showToast(
-        res.devResetPreview
-          ? `Reset code (dev): ${res.devResetPreview}`
-          : 'If your email exists, a reset code has been sent.',
+        res.emailDeliveryStatus === 'PROVIDER_ACCEPTED'
+          ? 'Reset code sent to your college email.'
+          : res.emailDeliveryNote || 'If your email exists, a reset request was processed.',
         'info'
       );
       router.push(`/reset-password?email=${encodeURIComponent(email.trim().toLowerCase())}`);

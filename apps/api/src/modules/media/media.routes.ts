@@ -1,13 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { Router } from 'express';
-import { verifySignedObjectUrl } from '../../lib/storage.js';
+import { resolveUploadRoot, verifySignedObjectUrl } from '../../lib/storage.js';
 import { AppError } from '../../middleware/errorHandler.js';
 
 export const mediaRouter = Router();
 
 function resolveSafeUploadPath(storageKey: string): string {
-  const baseDir = path.resolve(process.cwd(), 'uploads');
+  const baseDir = resolveUploadRoot();
   const decodedKey = decodeURIComponent(storageKey);
   const fullPath = path.resolve(baseDir, decodedKey);
   if (!fullPath.startsWith(baseDir + path.sep)) {

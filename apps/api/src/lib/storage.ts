@@ -1,8 +1,18 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 import { env } from '../config/env.js';
+
+const MODULE_DIR = path.dirname(fileURLToPath(import.meta.url));
+
+export function resolveUploadRoot(): string {
+  if (env.UPLOAD_DIR) {
+    return path.resolve(env.UPLOAD_DIR);
+  }
+  return path.resolve(MODULE_DIR, '../../uploads');
+}
 
 const ALLOWED_IMAGE_MIMES = new Set([
   'image/jpeg',
@@ -44,9 +54,9 @@ export async function stripExifAndStoreImage(params: {
   const scope = params.visibility === 'PUBLIC' ? 'public' : 'private-evidence';
   const storageKey = `${scope}/${params.folder}/${fileName}`;
 
-  const baseDir = path.resolve(process.cwd(), 'uploads');
+  const baseDir = resolveUploadRoot();
   const fullPath = path.resolve(baseDir, storageKey);
-  if (!fullPath.startsWith(baseDir)) {
+  if (!fullPath.startsWith(baseDir + path.sep)) {
     throw new Error('Invalid storage path');
   }
 

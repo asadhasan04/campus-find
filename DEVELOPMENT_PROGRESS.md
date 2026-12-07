@@ -3,9 +3,9 @@
 **Tagline:** One Campus. One Platform. Every Lost Item Has a Chance to Be Found.
 
 ## Current Phase
-- **Phase 6: Production Readiness** — Completed & Verified (Ready for College Staging / Pilot Deployment)
+- **Final Production Audit** — Completed (Honest status & blockers documented in `FINAL_AUDIT_REPORT.md`)
 
-## Completed Features (Phases 1–6)
+## Completed Features (Phases 1–6 & Audit Hardening)
 1. **Monorepo & Shared Contracts**
    - Configured npm workspaces across `apps/api`, `apps/web`, `apps/mobile`, and `packages/*`.
    - `@campus-find/types`: Shared DTOs, RBAC roles, and independent state machines for `ItemStatus`, `ClaimStatus`, and `CustodyStatus`.

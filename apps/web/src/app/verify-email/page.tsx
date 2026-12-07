@@ -45,16 +45,21 @@ function VerifyEmailForm() {
     setResending(true);
     setError(null);
     try {
-      const res = await apiRequest<{ devOtpPreview?: string }>('/auth/resend-verification', {
+      const res = await apiRequest<{
+        emailDeliveryStatus: 'PROVIDER_ACCEPTED' | 'FAILED' | 'NOT_CONFIGURED' | 'NOT_APPLICABLE';
+        emailDeliveryNote?: string;
+      }>('/auth/resend-verification', {
         method: 'POST',
         body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
-      showToast(
-        res.devOtpPreview
-          ? `New verification code (dev): ${res.devOtpPreview}`
-          : 'A new verification code has been sent.',
-        'info'
-      );
+      if (res.emailDeliveryStatus === 'PROVIDER_ACCEPTED') {
+        showToast('Verification email accepted by provider. Check your college inbox.', 'info');
+      } else {
+        showToast(
+          res.emailDeliveryNote || 'Email provider is not configured on this server.',
+          'info'
+        );
+      }
     } catch (err) {
       setError(err instanceof ApiClientError ? err.message : 'Could not resend code.');
     } finally {

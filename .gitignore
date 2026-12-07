@@ -37,3 +37,5 @@ Thumbs.db
 # Uploads / local temp storage
 uploads/
 tmp/
+.pgdata/
+apps/api/.pgdata/
