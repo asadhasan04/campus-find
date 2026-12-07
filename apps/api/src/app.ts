@@ -8,6 +8,7 @@ import { openApiSpec } from './docs/openapi.js';
 import { prisma } from './lib/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { generalApiLimiter } from './middleware/rateLimiter.js';
+import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { claimsRouter } from './modules/claims/claims.routes.js';
 import { custodyRouter } from './modules/custody/custody.routes.js';
@@ -76,6 +77,7 @@ export function createApp() {
   app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   app.use('/api/v1/auth', authRouter);
+  app.use('/api/v1/admin', adminRouter);
   app.use('/api/v1/users', usersRouter);
   app.use('/api/v1/taxonomy', taxonomyRouter);
   app.use('/api/v1/items', itemsRouter);

@@ -320,5 +320,53 @@ export const openApiSpec = {
         responses: { '200': { description: 'Misconduct reports' } },
       },
     },
+    '/admin/dashboard': {
+      get: {
+        tags: ['Admin'],
+        summary: 'Live administrative overview counts',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Dashboard metrics' } },
+      },
+    },
+    '/admin/users': {
+      get: {
+        tags: ['Admin'],
+        summary: 'Search and manage college users',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Users list' } },
+      },
+    },
+    '/admin/users/{id}/role': {
+      patch: {
+        tags: ['Admin'],
+        summary: 'Assign user RBAC role (SUPER_ADMIN + MFA)',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Role updated' } },
+      },
+    },
+    '/admin/analytics': {
+      get: {
+        tags: ['Admin'],
+        summary: 'Non-PII monthly, category, location, and recovery analytics',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Analytics data' } },
+      },
+    },
+    '/admin/audit-logs': {
+      get: {
+        tags: ['Admin'],
+        summary: 'Paginated immutable-style audit log viewer',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Audit logs' } },
+      },
+    },
+    '/admin/security': {
+      get: {
+        tags: ['Admin'],
+        summary: 'Security monitoring metrics (lockouts, failed logins, token reuse)',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Security overview' } },
+      },
+    },
   },
 };
