@@ -1,10 +1,22 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { recordAuditLog } from '../../lib/audit.js';
 import { prisma } from '../../lib/prisma.js';
 import { authenticate, type AuthenticatedRequest } from '../../middleware/auth.js';
 import { AppError } from '../../middleware/errorHandler.js';
 
 export const notificationsRouter = Router();
+
+const deviceTokenSchema = z.object({
+  platform: z.enum(['android', 'ios', 'web']),
+  token: z.string().trim().min(10).max(512),
+});
+
+const preferencesSchema = z.object({
+  possibleMatches: z.boolean().optional(),
+  announcements: z.boolean().optional(),
+  handoverReminders: z.boolean().optional(),
+});
 
 notificationsRouter.get('/', authenticate, async (req: AuthenticatedRequest, res, next) => {
   try {
@@ -50,6 +62,18 @@ notificationsRouter.get('/', authenticate, async (req: AuthenticatedRequest, res
   }
 });
 
+notificationsRouter.patch('/read-all', authenticate, async (req: AuthenticatedRequest, res, next) => {
+  try {
+    await prisma.notification.updateMany({
+      where: { userId: req.auth!.userId, isRead: false },
+      data: { isRead: true, readAt: new Date() },
+    });
+    res.json({ success: true, data: { allRead: true } });
+  } catch (err) {
+    next(err);
+  }
+});
+
 notificationsRouter.patch('/:id/read', authenticate, async (req: AuthenticatedRequest, res, next) => {
   try {
     const id = z.string().uuid('Invalid notification ID').parse(req.params.id);
@@ -79,14 +103,92 @@ notificationsRouter.patch('/:id/read', authenticate, async (req: AuthenticatedRe
   }
 });
 
-notificationsRouter.patch('/read-all', authenticate, async (req: AuthenticatedRequest, res, next) => {
-  try {
-    await prisma.notification.updateMany({
-      where: { userId: req.auth!.userId, isRead: false },
-      data: { isRead: true, readAt: new Date() },
-    });
-    res.json({ success: true, data: { allRead: true } });
-  } catch (err) {
-    next(err);
+notificationsRouter.post(
+  '/device-tokens',
+  authenticate,
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const input = deviceTokenSchema.parse(req.body);
+      const record = await prisma.deviceToken.upsert({
+        where: { token: input.token },
+        update: {
+          userId: req.auth!.userId,
+          platform: input.platform,
+          isActive: true,
+          lastUsedAt: new Date(),
+        },
+        create: {
+          userId: req.auth!.userId,
+          platform: input.platform,
+          token: input.token,
+          isActive: true,
+        },
+      });
+
+      await recordAuditLog({
+        actorId: req.auth!.userId,
+        actorRole: req.auth!.role,
+        action: 'PUSH_DEVICE_TOKEN_REGISTERED',
+        entity: 'device_token',
+        entityId: record.id,
+        metadata: { platform: input.platform },
+        ipAddress: req.ip ?? null,
+      });
+
+      res.status(201).json({
+        success: true,
+        data: { id: record.id, platform: record.platform, isActive: record.isActive },
+      });
+    } catch (err) {
+      next(err);
+    }
   }
-});
+);
+
+notificationsRouter.delete(
+  '/device-tokens',
+  authenticate,
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const { token } = z.object({ token: z.string().min(10) }).parse(req.body);
+      await prisma.deviceToken.updateMany({
+        where: { userId: req.auth!.userId, token },
+        data: { isActive: false },
+      });
+      res.json({ success: true, data: { unregistered: true } });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+notificationsRouter.patch(
+  '/preferences',
+  authenticate,
+  async (req: AuthenticatedRequest, res, next) => {
+    try {
+      const prefs = preferencesSchema.parse(req.body);
+      const user = await prisma.user.findUnique({
+        where: { id: req.auth!.userId },
+        select: { notificationPrefs: true },
+      });
+
+      const merged = {
+        possibleMatches: true,
+        announcements: true,
+        handoverReminders: true,
+        ...((user?.notificationPrefs as Record<string, boolean> | null) ?? {}),
+        ...prefs,
+      };
+
+      await prisma.user.update({
+        where: { id: req.auth!.userId },
+        data: { notificationPrefs: merged },
+      });
+
+      res.json({ success: true, data: merged });
+    } catch (err) {
+      next(err);
+    }
+  }
+);

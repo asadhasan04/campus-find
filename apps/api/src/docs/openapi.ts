@@ -219,6 +219,28 @@ export const openApiSpec = {
         responses: { '200': { description: 'Marked read' } },
       },
     },
+    '/notifications/device-tokens': {
+      post: {
+        tags: ['Notifications'],
+        summary: 'Register FCM / APNs / Expo push device token',
+        security: [{ BearerAuth: [] }],
+        responses: { '201': { description: 'Device token registered' } },
+      },
+      delete: {
+        tags: ['Notifications'],
+        summary: 'Deactivate push device token on sign out',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Device token deactivated' } },
+      },
+    },
+    '/notifications/preferences': {
+      patch: {
+        tags: ['Notifications'],
+        summary: 'Update non-essential notification preferences',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Preferences updated' } },
+      },
+    },
     '/media/signed': {
       get: {
         tags: ['Media'],

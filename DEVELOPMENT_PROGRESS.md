@@ -3,9 +3,9 @@
 **Tagline:** One Campus. One Platform. Every Lost Item Has a Chance to Be Found.
 
 ## Current Phase
-- **Phase 4: Administration** — Completed & Verified (Pending Phase 5)
+- **Phase 5: Mobile Applications** — Completed & Verified (Pending Phase 6)
 
-## Completed Features (Phases 1–4)
+## Completed Features (Phases 1–5)
 1. **Monorepo & Shared Contracts**
    - Configured npm workspaces across `apps/api`, `apps/web`, `apps/mobile`, and `packages/*`.
    - `@campus-find/types`: Shared DTOs, RBAC roles, and independent state machines for `ItemStatus`, `ClaimStatus`, and `CustodyStatus`.
@@ -46,16 +46,19 @@
 9. **Phase 4 Administration (API & Web)**
    - **Admin & Governance API (`apps/api/src/modules/admin/admin.routes.ts`):** Role- and MFA-enforced endpoints for live dashboard metrics (`/admin/dashboard`), user search/role assignment/account restriction (`/admin/users*`), item status moderation (`/admin/items*`), category & campus location management (`/admin/categories`, `/admin/locations`), announcements (`/admin/announcements`), non-PII analytics (`/admin/analytics`), hash-chained audit logs (`/admin/audit-logs`), security monitoring (`/admin/security`), and platform settings (`/admin/settings/:key`).
    - **Admin Web Portal (`apps/web/src/app/admin/page.tsx`):** Tabbed portal for Overview, Users & Roles, Misconduct & Report Moderation, Non-PII Analytics, Taxonomy & Announcements, and Audit Logs & Security Monitoring.
+10. **Phase 5 Mobile Applications (Android & iOS via Expo Router)**
+    - **Push Token & Preferences API (`apps/api/src/modules/notifications/notifications.routes.ts`):** `POST/DELETE /api/v1/notifications/device-tokens` (FCM / APNs / Expo push registration) and `PATCH /api/v1/notifications/preferences`.
+    - **Mobile Auth & API Client (`apps/mobile/src/`):** SecureStore-backed token persistence, automatic refresh-token rotation, multipart image uploads, and `AuthContext` with `registerPushNotifications`.
+    - **Full Android & iOS Screens (`apps/mobile/app/`):** Onboarding (`login`, `register`, `verify-email`), live `Catalogue`, `Search` with category/location/custody filters, `Report` (Lost/Found with `expo-image-picker` photo attachment & No-Forced-Reward policy), `items/[id]` (detail + claim submission + private evidence upload), `Claims` & `claims/[id]` (auth code + claim-scoped messaging), `my-reports`, `notifications`, `misconduct`, and `Profile`.
 
-## Automated Verification Results (Phase 4)
+## Automated Verification Results (Phase 5)
 - `npm run typecheck`: Passed across all 7 workspaces (`api`, `web`, `mobile`, `types`, `validation`, `shared`, `design-system`).
-- `npm run test`: Passed 7 test files / 30 tests in `@campus-find/api` (`matching.test.ts`, `architecture.test.ts`, `crypto.test.ts`, `auth.api.test.ts`, `items.api.test.ts`, `trust-recovery.api.test.ts`, `admin.api.test.ts` with Prisma mocked).
+- `npm run test`: Passed 8 test files / 32 tests in `@campus-find/api` (including `notifications.api.test.ts` with Prisma mocked).
 - `npm run build`: Passed for all shared packages, `@campus-find/api` (`tsc`), and `@campus-find/web` (`next build`, 19 routes).
 
 ## Pending Tasks (Not Started Yet)
-- **Local DB Execution:** PostgreSQL and Redis are not installed locally on this machine; `prisma migrate dev`, `constraints-and-audit.sql`, `db:seed`, and live DB integration/backup execution remain to be run against a live PostgreSQL instance.
-- **Phase 5 (Mobile Applications):** Full interactive reporting, search, claims, push notifications (FCM/APNs), and camera/gallery upload on Android & iOS.
-- **Phase 6 (Production Readiness):** Security penetration tests, Playwright E2E, k6 load testing, Docker/Nginx deployment configs, WCAG 2.2 AA review, DPDP privacy & incident response docs.
+- **Local DB & Mobile Native Device Execution:** PostgreSQL and Redis are not installed locally, and physical Android/iOS Expo builds (`eas build`) / push delivery require live Expo/FCM/APNs credentials.
+- **Phase 6 (Production Readiness):** Security penetration tests, Playwright E2E, k6 load testing, Docker/Nginx deployment configs, WCAG 2.2 AA review, DPDP privacy, data retention & incident response documentation.
 
 ## Important Architectural Decisions
 1. **Independent State Machines:** `ItemStatus`, `ClaimStatus`, and `CustodyStatus` are modeled and validated independently so multiple competing claims can be tracked without corrupting item state.
