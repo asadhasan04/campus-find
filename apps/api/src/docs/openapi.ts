@@ -143,5 +143,88 @@ export const openApiSpec = {
         responses: { '200': { description: 'Locations list' } },
       },
     },
+    '/items': {
+      get: {
+        tags: ['Items'],
+        summary: 'Search and filter lost & found items with pagination',
+        responses: { '200': { description: 'Paginated public item catalogue' } },
+      },
+    },
+    '/items/my': {
+      get: {
+        tags: ['Items'],
+        summary: 'Get authenticated user report history',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'User reports' } },
+      },
+    },
+    '/items/lost': {
+      post: {
+        tags: ['Items'],
+        summary: 'Submit a lost item report and trigger non-blocking matching',
+        security: [{ BearerAuth: [] }],
+        responses: { '201': { description: 'Lost item report created' } },
+      },
+    },
+    '/items/found': {
+      post: {
+        tags: ['Items'],
+        summary: 'Submit a found item report (never marked IN_COLLEGE_CUSTODY until staff confirmation)',
+        security: [{ BearerAuth: [] }],
+        responses: { '201': { description: 'Found item report created' } },
+      },
+    },
+    '/items/{id}': {
+      get: {
+        tags: ['Items'],
+        summary: 'View sanitized item details and status timeline',
+        responses: { '200': { description: 'Public item details' } },
+      },
+      delete: {
+        tags: ['Items'],
+        summary: 'Archive own item report',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Item archived' } },
+      },
+    },
+    '/items/{id}/images': {
+      post: {
+        tags: ['Items'],
+        summary: 'Upload up to 5 EXIF-stripped photographs (PUBLIC or PRIVATE_EVIDENCE)',
+        security: [{ BearerAuth: [] }],
+        responses: { '201': { description: 'Images processed and stored' } },
+      },
+    },
+    '/items/{id}/matches': {
+      get: {
+        tags: ['Matching'],
+        summary: 'View rule-based possible matches for an item (owner or staff only)',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Candidate matches with verification disclaimer' } },
+      },
+    },
+    '/notifications': {
+      get: {
+        tags: ['Notifications'],
+        summary: 'List user notifications and unread count',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Notifications list' } },
+      },
+    },
+    '/notifications/{id}/read': {
+      patch: {
+        tags: ['Notifications'],
+        summary: 'Mark notification as read',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Marked read' } },
+      },
+    },
+    '/media/signed': {
+      get: {
+        tags: ['Media'],
+        summary: 'Fetch private evidence image using HMAC-signed expiring URL',
+        responses: { '200': { description: 'Private evidence image bytes' } },
+      },
+    },
   },
 };

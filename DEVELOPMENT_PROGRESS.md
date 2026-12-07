@@ -3,9 +3,9 @@
 **Tagline:** One Campus. One Platform. Every Lost Item Has a Chance to Be Found.
 
 ## Current Phase
-- **Phase 1: Foundation** — Completed & Verified (Pending Phase 2 approval)
+- **Phase 2: Core Application** — Completed & Verified (Pending Phase 3)
 
-## Completed Features (Phase 1)
+## Completed Features (Phases 1 & 2)
 1. **Monorepo & Shared Contracts**
    - Configured npm workspaces across `apps/api`, `apps/web`, `apps/mobile`, and `packages/*`.
    - `@campus-find/types`: Shared DTOs, RBAC roles, and independent state machines for `ItemStatus`, `ClaimStatus`, and `CustodyStatus`.
@@ -32,16 +32,20 @@
    - Expo Router tab navigation (`Catalogue`, `Search`, `Report`, `Claims`, `Profile`) + `login` screen configured for Android and iOS (`edu.college.campusfind`), sharing the same `/api/v1` client contracts and design tokens.
 6. **Backup & Restoration Runbook**
    - Added `infrastructure/backup/backup-postgres.sh`, `infrastructure/backup/restore-verify.sh`, and `documentation/BACKUP_AND_RESTORE.md`.
+7. **Phase 2 Core Application (API & Web)**
+   - **Items, Search & Matching API (`apps/api/src/modules/items/`):** Paginated `/api/v1/items` search/filter, `/api/v1/items/my` history, `/api/v1/items/:id` detail + status timeline, `/api/v1/items/lost` & `/api/v1/items/found` (enforcing `AWAITING_DEPOSIT`/`REPORTED_FOUND` until staff custody intake), and non-blocking rule-based matching (`/api/v1/items/:id/matches`).
+   - **EXIF-Stripped Upload & Media Serving (`apps/api/src/modules/media/`):** Upgraded `multer` to `^2.0.2`, Sharp EXIF stripping on `/api/v1/items/:id/images`, public serving (`/api/v1/media/public/:key`), and signed expiring private evidence serving (`/api/v1/media/signed`).
+   - **Notifications API (`apps/api/src/modules/notifications/`):** `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:id/read`, `PATCH /api/v1/notifications/read-all`.
+   - **Web Core Pages (`apps/web/src/app/`):** `/dashboard` (welcome, search, recent lost/found, possible matches, my reports, notifications), `/report/lost`, `/report/found`, `/items/[id]`, `/my-reports`, `/notifications`, and `/profile` (profile editor + TOTP MFA enrollment).
 
-## Automated Verification Results (Phase 1)
+## Automated Verification Results (Phase 2)
 - `npm run typecheck`: Passed across all 7 workspaces (`api`, `web`, `mobile`, `types`, `validation`, `shared`, `design-system`).
-- `npm run test`: Passed 4 test files / 14 tests in `@campus-find/api` (`matching.test.ts`, `architecture.test.ts`, `crypto.test.ts`, `auth.api.test.ts` with mocked Prisma).
-- `npm run build`: Passed for all shared packages, `@campus-find/api` (`tsc`), and `@campus-find/web` (`next build`, 9 routes).
+- `npm run test`: Passed 5 test files / 20 tests in `@campus-find/api` (`matching.test.ts`, `architecture.test.ts`, `crypto.test.ts`, `auth.api.test.ts`, `items.api.test.ts` with Prisma mocked).
+- `npm run build`: Passed for all shared packages, `@campus-find/api` (`tsc`), and `@campus-find/web` (`next build`, 14 routes).
 
 ## Pending Tasks (Not Started Yet)
-- **Local DB Execution:** PostgreSQL and Redis are not installed locally on this machine; `prisma migrate dev`, `constraints-and-audit.sql`, `db:seed`, and live DB backup/restore execution remain to be run against a live PostgreSQL instance.
-- **Phase 2 (Core Application):** Student dashboard, Lost & Found reporting forms, image upload endpoints (`multer` v2 + `stripExifAndStoreImage`), indexed `/api/v1/items` search/filter API, item detail page, profile & report history.
-- **Phase 3 (Trust & Recovery):** Smart matching triggers on report submission, claim submission & review routes, custody desk UI & handover routes, claim-scoped messaging, misconduct reporting & moderation.
+- **Local DB Execution:** PostgreSQL and Redis are not installed locally on this machine; `prisma migrate dev`, `constraints-and-audit.sql`, `db:seed`, and live DB integration/backup execution remain to be run against a live PostgreSQL instance.
+- **Phase 3 (Trust & Recovery):** Claim submission & review endpoints (`POST /api/v1/claims`, `PATCH /api/v1/claims/:id`), custody desk intake & two-person handover routes (`/api/v1/custody`), dispute flagging, claim-scoped messaging, misconduct reporting (`/api/v1/misconduct`), and corresponding Web UI.
 - **Phase 4 (Administration):** Admin/Staff/Moderator dashboards, user/role management, analytics, audit log viewer, security monitoring.
 - **Phase 5 (Mobile Applications):** Full interactive reporting, search, claims, push notifications (FCM/APNs), and camera/gallery upload on Android & iOS.
 - **Phase 6 (Production Readiness):** Security penetration tests, Playwright E2E, k6 load testing, Docker/Nginx deployment configs, WCAG 2.2 AA audit, DPDP privacy & incident response docs.

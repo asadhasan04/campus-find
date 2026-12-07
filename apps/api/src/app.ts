@@ -9,6 +9,9 @@ import { prisma } from './lib/prisma.js';
 import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { generalApiLimiter } from './middleware/rateLimiter.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { itemsRouter } from './modules/items/items.routes.js';
+import { mediaRouter } from './modules/media/media.routes.js';
+import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { taxonomyRouter } from './modules/taxonomy/taxonomy.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 
@@ -71,6 +74,9 @@ export function createApp() {
   app.use('/api/v1/auth', authRouter);
   app.use('/api/v1/users', usersRouter);
   app.use('/api/v1/taxonomy', taxonomyRouter);
+  app.use('/api/v1/items', itemsRouter);
+  app.use('/api/v1/media', mediaRouter);
+  app.use('/api/v1/notifications', notificationsRouter);
 
   app.use(notFoundHandler);
   app.use(errorHandler);
