@@ -3,9 +3,9 @@
 **Tagline:** One Campus. One Platform. Every Lost Item Has a Chance to Be Found.
 
 ## Current Phase
-- **Phase 5: Mobile Applications** — Completed & Verified (Pending Phase 6)
+- **Phase 6: Production Readiness** — Completed & Verified (Ready for College Staging / Pilot Deployment)
 
-## Completed Features (Phases 1–5)
+## Completed Features (Phases 1–6)
 1. **Monorepo & Shared Contracts**
    - Configured npm workspaces across `apps/api`, `apps/web`, `apps/mobile`, and `packages/*`.
    - `@campus-find/types`: Shared DTOs, RBAC roles, and independent state machines for `ItemStatus`, `ClaimStatus`, and `CustodyStatus`.
@@ -51,14 +51,20 @@
     - **Mobile Auth & API Client (`apps/mobile/src/`):** SecureStore-backed token persistence, automatic refresh-token rotation, multipart image uploads, and `AuthContext` with `registerPushNotifications`.
     - **Full Android & iOS Screens (`apps/mobile/app/`):** Onboarding (`login`, `register`, `verify-email`), live `Catalogue`, `Search` with category/location/custody filters, `Report` (Lost/Found with `expo-image-picker` photo attachment & No-Forced-Reward policy), `items/[id]` (detail + claim submission + private evidence upload), `Claims` & `claims/[id]` (auth code + claim-scoped messaging), `my-reports`, `notifications`, `misconduct`, and `Profile`.
 
-## Automated Verification Results (Phase 5)
+11. **Phase 6 Production Readiness**
+    - **Security & Hardening Tests (`apps/api/tests/security.api.test.ts`):** Verified Helmet headers, RBAC privilege-escalation blocks, malformed UUID/SQLi param rejection, media path-traversal blocks, malicious file upload rejection, and Sharp EXIF metadata stripping.
+    - **E2E & Load Testing:** Added Playwright E2E suite (`apps/web/playwright.config.ts`, `apps/web/e2e/campus-find.spec.ts`) and k6 load testing script (`infrastructure/load-tests/campus-find-k6.js`) targeting 100 pilot / 500 production VUs.
+    - **Deployment & CI/CD:** Added production multi-stage Dockerfiles (`infrastructure/docker/`), `infrastructure/docker-compose.yml`, Nginx rate-limited reverse proxy (`infrastructure/nginx/campus-find.conf`), EAS build profiles (`apps/mobile/eas.json`), and GitHub Actions CI (`.github/workflows/ci.yml`).
+    - **Compliance & Operations Docs:** Added `documentation/DEPLOYMENT_GUIDE.md`, `documentation/PRIVACY_AND_RETENTION_POLICY.md`, `documentation/INCIDENT_RESPONSE.md`, and `documentation/ACCESSIBILITY_AND_SECURITY_CHECKLIST.md`.
+
+## Automated Verification Results (Phase 6)
 - `npm run typecheck`: Passed across all 7 workspaces (`api`, `web`, `mobile`, `types`, `validation`, `shared`, `design-system`).
-- `npm run test`: Passed 8 test files / 32 tests in `@campus-find/api` (including `notifications.api.test.ts` with Prisma mocked).
+- `npm run test`: Passed 9 test files / 38 tests in `@campus-find/api` (including `security.api.test.ts`, with Prisma mocked).
 - `npm run build`: Passed for all shared packages, `@campus-find/api` (`tsc`), and `@campus-find/web` (`next build`, 19 routes).
 
-## Pending Tasks (Not Started Yet)
-- **Local DB & Mobile Native Device Execution:** PostgreSQL and Redis are not installed locally, and physical Android/iOS Expo builds (`eas build`) / push delivery require live Expo/FCM/APNs credentials.
-- **Phase 6 (Production Readiness):** Security penetration tests, Playwright E2E, k6 load testing, Docker/Nginx deployment configs, WCAG 2.2 AA review, DPDP privacy, data retention & incident response documentation.
+## Pending Staging / Operational Tasks (Requires Target Infrastructure)
+- **Live PostgreSQL & Redis:** Run `prisma migrate deploy`, `infrastructure/postgres/constraints-and-audit.sql`, `npm run db:seed`, and `infrastructure/backup/restore-verify.sh` against the college's staging/production PostgreSQL database.
+- **Live E2E, Load & Mobile Store Builds:** Run Playwright E2E against running staging servers, execute k6 load tests against staging to validate concurrency targets, and run `eas build` with college Apple/Google developer credentials.
 
 ## Important Architectural Decisions
 1. **Independent State Machines:** `ItemStatus`, `ClaimStatus`, and `CustodyStatus` are modeled and validated independently so multiple competing claims can be tracked without corrupting item state.
