@@ -1,0 +1,123 @@
+'use client';
+
+import React, { Suspense, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { Navbar } from '@/components/layout/Navbar';
+import { Button } from '@/components/ui/Button';
+import { Input } from '@/components/ui/Input';
+import { useToast } from '@/components/ui/Toast';
+import { ApiClientError, apiRequest } from '@/lib/api';
+
+function VerifyEmailForm() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { showToast } = useToast();
+
+  const [email, setEmail] = useState(searchParams.get('email') || '');
+  const [otp, setOtp] = useState('');
+  const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [resending, setResending] = useState(false);
+
+  async function handleVerify(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setSubmitting(true);
+    try {
+      await apiRequest('/auth/verify-email', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim().toLowerCase(), otp: otp.trim() }),
+      });
+      showToast('College email verified. You can now sign in.', 'success');
+      router.push('/login');
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Verification failed.');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleResend() {
+    if (!email.trim()) {
+      setError('Enter your college email first.');
+      return;
+    }
+    setResending(true);
+    setError(null);
+    try {
+      const res = await apiRequest<{ devOtpPreview?: string }>('/auth/resend-verification', {
+        method: 'POST',
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+      showToast(
+        res.devOtpPreview
+          ? `New verification code (dev): ${res.devOtpPreview}`
+          : 'A new verification code has been sent.',
+        'info'
+      );
+    } catch (err) {
+      setError(err instanceof ApiClientError ? err.message : 'Could not resend code.');
+    } finally {
+      setResending(false);
+    }
+  }
+
+  return (
+    <div className="rounded-lg border border-[#E5E7EB] bg-white p-6">
+      <h1 className="text-xl font-semibold text-[#1F2937]">Verify your college email</h1>
+      <p className="mt-1 text-sm text-[#6B7280]">
+        Enter the 6-digit verification code sent to your college inbox.
+      </p>
+
+      {error ? (
+        <div
+          role="alert"
+          className="mt-4 rounded-md border border-[#FECACA] bg-[#FEF2F2] px-3.5 py-2.5 text-sm text-[#DC2626]"
+        >
+          {error}
+        </div>
+      ) : null}
+
+      <form onSubmit={handleVerify} className="mt-5 space-y-4">
+        <Input
+          label="College email"
+          type="email"
+          required
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Input
+          label="6-digit verification code"
+          inputMode="numeric"
+          maxLength={6}
+          required
+          placeholder="123456"
+          value={otp}
+          onChange={(e) => setOtp(e.target.value)}
+        />
+        <Button type="submit" fullWidth loading={submitting}>
+          Verify Email
+        </Button>
+      </form>
+
+      <div className="mt-4 flex justify-center">
+        <Button variant="ghost" size="sm" loading={resending} onClick={handleResend}>
+          Resend verification code
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <div className="min-h-screen bg-white text-[#1F2937]">
+      <Navbar />
+      <main className="mx-auto max-w-md px-4 py-12 sm:px-6">
+        <Suspense fallback={<div className="h-48 animate-pulse rounded-lg bg-[#F3F4F6]" />}>
+          <VerifyEmailForm />
+        </Suspense>
+      </main>
+    </div>
+  );
+}

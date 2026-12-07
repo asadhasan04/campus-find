@@ -1,0 +1,78 @@
+# CAMPUS FIND — Development Progress
+
+**Tagline:** One Campus. One Platform. Every Lost Item Has a Chance to Be Found.
+
+## Current Phase
+- **Phase 1: Foundation** — Completed & Verified (Pending Phase 2 approval)
+
+## Completed Features (Phase 1)
+1. **Monorepo & Shared Contracts**
+   - Configured npm workspaces across `apps/api`, `apps/web`, `apps/mobile`, and `packages/*`.
+   - `@campus-find/types`: Shared DTOs, RBAC roles, and independent state machines for `ItemStatus`, `ClaimStatus`, and `CustodyStatus`.
+   - `@campus-find/validation`: Shared Zod validation schemas for registration, login/MFA, email verification, password reset, item reporting, claims, custody, and misconduct.
+   - `@campus-find/shared`: Independent state transition guards (`canTransitionItemStatus`, `canTransitionClaimStatus`, `canTransitionCustodyStatus`), rule-based weighted matching engine, college email domain checker, and policy constants.
+   - `@campus-find/design-system`: Centralized visual tokens (`#2563EB`, `#1F2937`, `#6B7280`, `#FFFFFF`, `#F3F4F6`, `#E5E7EB`, semantic status styles).
+2. **PostgreSQL & Prisma Database Schema**
+   - Normalized 16-table schema in `apps/api/prisma/schema.prisma` (`roles`, `users`, `sessions`, `verification_tokens`, `categories`, `locations`, `items`, `item_images`, `item_status_history`, `matches`, `claims`, `claim_status_history`, `custody_records`, `notifications`, `device_tokens`, `misconduct_reports`, `messages`, `audit_logs`, `platform_settings`).
+   - AES-256-GCM encryption at rest for MFA secrets, hidden item identifying details, claim ownership evidence (`identifyingDescriptionEncrypted`, `ownershipDetailsEncrypted`, `verificationAnswersEncrypted`), and custody storage bin references.
+   - `ItemImage` visibility separation (`PUBLIC` vs `PRIVATE_EVIDENCE`) with HMAC-SHA256 expiring signed URLs and Sharp EXIF stripping (`apps/api/src/lib/storage.ts`).
+   - Database-level constraint SQL (`infrastructure/postgres/constraints-and-audit.sql`) enforcing at most one `APPROVED` claim per item and an append-only DB trigger on `audit_logs`.
+   - Reference seed script (`apps/api/prisma/seed.ts`) and ER diagram documentation (`documentation/DATABASE_ARCHITECTURE.md`).
+3. **Express REST API & Transactional Primitives**
+   - Authentication & RBAC (`POST /api/v1/auth/register`, `verify-email`, `resend-verification`, `login`, `refresh`, `logout`, `forgot-password`, `reset-password`, `mfa/setup`, `mfa/verify`).
+   - Argon2id password hashing, 5-attempt progressive account lockout, rotating DB-backed refresh sessions with reuse detection, RFC-6238 TOTP MFA, Helmet, CORS, and rate limiting.
+   - Hash-chained immutable-style `recordAuditLog` writer (`prevHash` -> `entryHash`).
+   - Transactional claim approval (`approveClaimTransaction` with `SELECT ... FOR UPDATE` row lock) and atomic custody intake/two-person handover transactions (`intakeItemToCustodyTransaction`, `handoverItemTransaction`).
+   - OpenAPI 3.0 spec served at `/api/docs` and `/api/docs.json`, plus `/api/v1/health`, `/api/v1/users/me`, and `/api/v1/taxonomy/*`.
+4. **Next.js Web & Design System**
+   - Reusable UI kit (`Button`, `IconButton`, `Input`, `Select`, `StatusBadge`, `ItemCard`, `Modal`, `ConfirmDialog`, `Toast`, `Pagination`, `EmptyState`, `LoadingSkeleton`, `ErrorState`, `DataTable`, `StatCard`).
+   - KazanExpress-inspired clean catalogue landing page (`/`), top header, category strip, and sidebar filter panel.
+   - Connected auth pages: `/login` (with MFA step), `/register` (with Conduct Policy check), `/verify-email`, `/forgot-password`, `/reset-password`.
+5. **Expo Mobile App Foundation**
+   - Expo Router tab navigation (`Catalogue`, `Search`, `Report`, `Claims`, `Profile`) + `login` screen configured for Android and iOS (`edu.college.campusfind`), sharing the same `/api/v1` client contracts and design tokens.
+6. **Backup & Restoration Runbook**
+   - Added `infrastructure/backup/backup-postgres.sh`, `infrastructure/backup/restore-verify.sh`, and `documentation/BACKUP_AND_RESTORE.md`.
+
+## Automated Verification Results (Phase 1)
+- `npm run typecheck`: Passed across all 7 workspaces (`api`, `web`, `mobile`, `types`, `validation`, `shared`, `design-system`).
+- `npm run test`: Passed 4 test files / 14 tests in `@campus-find/api` (`matching.test.ts`, `architecture.test.ts`, `crypto.test.ts`, `auth.api.test.ts` with mocked Prisma).
+- `npm run build`: Passed for all shared packages, `@campus-find/api` (`tsc`), and `@campus-find/web` (`next build`, 9 routes).
+
+## Pending Tasks (Not Started Yet)
+- **Local DB Execution:** PostgreSQL and Redis are not installed locally on this machine; `prisma migrate dev`, `constraints-and-audit.sql`, `db:seed`, and live DB backup/restore execution remain to be run against a live PostgreSQL instance.
+- **Phase 2 (Core Application):** Student dashboard, Lost & Found reporting forms, image upload endpoints (`multer` v2 + `stripExifAndStoreImage`), indexed `/api/v1/items` search/filter API, item detail page, profile & report history.
+- **Phase 3 (Trust & Recovery):** Smart matching triggers on report submission, claim submission & review routes, custody desk UI & handover routes, claim-scoped messaging, misconduct reporting & moderation.
+- **Phase 4 (Administration):** Admin/Staff/Moderator dashboards, user/role management, analytics, audit log viewer, security monitoring.
+- **Phase 5 (Mobile Applications):** Full interactive reporting, search, claims, push notifications (FCM/APNs), and camera/gallery upload on Android & iOS.
+- **Phase 6 (Production Readiness):** Security penetration tests, Playwright E2E, k6 load testing, Docker/Nginx deployment configs, WCAG 2.2 AA audit, DPDP privacy & incident response docs.
+
+## Important Architectural Decisions
+1. **Independent State Machines:** `ItemStatus`, `ClaimStatus`, and `CustodyStatus` are modeled and validated independently so multiple competing claims can be tracked without corrupting item state.
+2. **Defense-in-Depth for Evidence & Audits:** Sensitive claim details and custody storage bins are encrypted with AES-256-GCM; private evidence images use HMAC-signed expiring URLs instead of public links; `audit_logs` uses SHA-256 hash chaining backed by a PostgreSQL immutability trigger.
+3. **Deduplicated React 19.0.0:** Pinned `react` and `react-dom` to `19.0.0` across root overrides and `apps/web` to match Expo SDK 53 (`apps/mobile`).
+
+## Commands to Run the Project
+```bash
+# 1. Install dependencies
+npm install
+
+# 2. Configure environment
+cp .env.example apps/api/.env
+# Set DATABASE_URL, JWT_ACCESS_SECRET, JWT_REFRESH_SECRET, ENCRYPTION_KEY in apps/api/.env
+
+# 3. Generate Prisma client, migrate PostgreSQL, apply DB safety constraints, and seed taxonomy
+npm run db:generate
+npm run db:migrate
+psql "$DATABASE_URL" -f infrastructure/postgres/constraints-and-audit.sql
+npm run db:seed
+
+# 4. Run development servers
+npm run dev:api     # http://localhost:4000 (Swagger docs: http://localhost:4000/api/docs)
+npm run dev:web     # http://localhost:3000
+npm run dev:mobile  # Expo dev server (Android / iOS)
+
+# 5. Verify typechecks, tests, and production builds
+npm run typecheck
+npm run test
+npm run build
+```

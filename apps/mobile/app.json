@@ -1,0 +1,32 @@
+{
+  "expo": {
+    "name": "CAMPUS FIND",
+    "slug": "campus-find",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "scheme": "campusfind",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "edu.college.campusfind",
+      "infoPlist": {
+        "NSCameraUsageDescription": "CAMPUS FIND uses the camera to photograph lost or found belongings.",
+        "NSPhotoLibraryUsageDescription": "CAMPUS FIND uses your photo library to attach item photographs."
+      }
+    },
+    "android": {
+      "package": "edu.college.campusfind",
+      "permissions": [
+        "android.permission.CAMERA",
+        "android.permission.POST_NOTIFICATIONS"
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store"
+    ],
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}

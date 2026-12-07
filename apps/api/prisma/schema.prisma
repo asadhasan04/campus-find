@@ -1,0 +1,491 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum RoleName {
+  STUDENT
+  FACULTY
+  STAFF
+  MODERATOR
+  SUPER_ADMIN
+}
+
+enum Designation {
+  STUDENT
+  FACULTY
+  STAFF
+}
+
+enum ItemType {
+  LOST
+  FOUND
+}
+
+enum ItemStatus {
+  REPORTED_LOST
+  REPORTED_FOUND
+  AWAITING_DEPOSIT
+  IN_COLLEGE_CUSTODY
+  CLAIM_PENDING
+  CLAIM_UNDER_REVIEW
+  VERIFIED
+  RETURNED
+  DISPUTED
+  REJECTED
+  ARCHIVED
+}
+
+enum ContactPreference {
+  IN_APP_ONLY
+  OFFICE_HANDOVER
+  COLLEGE_EMAIL
+}
+
+enum ClaimStatus {
+  PENDING
+  UNDER_REVIEW
+  APPROVED
+  REJECTED
+  DISPUTED
+}
+
+enum CustodyStatus {
+  AWAITING_DEPOSIT
+  IN_CUSTODY
+  RELEASE_AUTHORIZED
+  RETURNED
+  ARCHIVED
+}
+
+enum NotificationType {
+  POSSIBLE_MATCH
+  CLAIM_SUBMITTED
+  CLAIM_APPROVED
+  CLAIM_REJECTED
+  CLAIM_DISPUTED
+  CLAIM_UPDATED
+  CUSTODY_CONFIRMED
+  HANDOVER_REMINDER
+  MISCONDUCT_UPDATE
+  ADMIN_ANNOUNCEMENT
+}
+
+enum MisconductCategory {
+  REWARD_DEMAND
+  HARASSMENT
+  THREATS
+  REFUSAL_TO_RETURN
+  FAKE_REPORT
+  SUSPICIOUS_BEHAVIOUR
+  OTHER
+}
+
+enum MisconductStatus {
+  OPEN
+  INVESTIGATING
+  ESCALATED
+  RESOLVED
+  DISMISSED
+}
+
+enum TokenPurpose {
+  EMAIL_VERIFICATION
+  PASSWORD_RESET
+}
+
+enum ImageVisibility {
+  PUBLIC
+  PRIVATE_EVIDENCE
+}
+
+model Role {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        RoleName @unique
+  description String
+  permissions Json
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users User[]
+
+  @@map("roles")
+}
+
+model User {
+  id                  String      @id @default(uuid()) @db.Uuid
+  fullName            String      @db.VarChar(120)
+  email               String      @unique @db.VarChar(255)
+  passwordHash        String
+  department          String      @db.VarChar(100)
+  course              String?     @db.VarChar(100)
+  yearOfStudy         String?     @db.VarChar(30)
+  designation         Designation @default(STUDENT)
+  roleId              String      @db.Uuid
+  role                Role        @relation(fields: [roleId], references: [id])
+  emailVerified       Boolean     @default(false)
+  emailVerifiedAt     DateTime?
+  acceptedPolicyAt    DateTime?
+  mfaEnabled          Boolean     @default(false)
+  mfaSecretEncrypted  String?
+  failedLoginAttempts Int         @default(0)
+  lockedUntil         DateTime?
+  isRestricted        Boolean     @default(false)
+  restrictedReason    String?
+  notificationPrefs   Json?
+  lastLoginAt         DateTime?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
+
+  sessions              Session[]
+  verificationTokens    VerificationToken[]
+  reportedItems         Item[]              @relation("ReportedItems")
+  claims                Claim[]             @relation("ClaimantClaims")
+  reviewedClaims        Claim[]             @relation("ReviewedClaims")
+  receivedCustodies     CustodyRecord[]     @relation("ReceivedCustodies")
+  releasedCustodies     CustodyRecord[]     @relation("ReleasedCustodies")
+  secondHandovers       CustodyRecord[]     @relation("SecondVerifierCustodies")
+  notifications         Notification[]
+  deviceTokens          DeviceToken[]
+  filedMisconduct       MisconductReport[]  @relation("MisconductReporter")
+  againstMisconduct     MisconductReport[]  @relation("MisconductAccused")
+  moderatedMisconduct   MisconductReport[]  @relation("MisconductModerator")
+  sentMessages          Message[]
+  auditLogs             AuditLog[]
+  statusHistories       ItemStatusHistory[]
+  claimStatusHistories  ClaimStatusHistory[]
+
+  @@index([email])
+  @@index([roleId])
+  @@index([department])
+  @@map("users")
+}
+
+model Session {
+  id               String    @id @default(uuid()) @db.Uuid
+  userId           String    @db.Uuid
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  refreshTokenHash String    @unique
+  userAgent        String?   @db.VarChar(512)
+  ipAddress        String?   @db.VarChar(64)
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime  @default(now())
+
+  @@index([userId])
+  @@index([expiresAt])
+  @@map("sessions")
+}
+
+model VerificationToken {
+  id        String       @id @default(uuid()) @db.Uuid
+  userId    String       @db.Uuid
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  purpose   TokenPurpose
+  tokenHash String
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime     @default(now())
+
+  @@index([userId, purpose])
+  @@index([expiresAt])
+  @@map("verification_tokens")
+}
+
+model Category {
+  id          String   @id @default(uuid()) @db.Uuid
+  name        String   @unique @db.VarChar(80)
+  slug        String   @unique @db.VarChar(80)
+  description String?  @db.VarChar(255)
+  isHighValue Boolean  @default(false)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  items Item[]
+
+  @@map("categories")
+}
+
+model Location {
+  id        String   @id @default(uuid()) @db.Uuid
+  name      String   @unique @db.VarChar(100)
+  slug      String   @unique @db.VarChar(100)
+  building  String?  @db.VarChar(100)
+  zone      String?  @db.VarChar(100)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  items Item[]
+
+  @@map("locations")
+}
+
+model Item {
+  id                         String            @id @default(uuid()) @db.Uuid
+  reportCode                 String            @unique @db.VarChar(32)
+  type                       ItemType
+  title                      String            @db.VarChar(140)
+  description                String            @db.Text
+  hiddenIdentifyingEncrypted String?           @db.Text
+  status                     ItemStatus
+  inCollegeCustody           Boolean           @default(false)
+  isHighValue                Boolean           @default(false)
+  contactPreference          ContactPreference @default(IN_APP_ONLY)
+  occurredAt                 DateTime
+  reportedAt                 DateTime          @default(now())
+  archivedAt                 DateTime?
+  reporterId                 String            @db.Uuid
+  reporter                   User              @relation("ReportedItems", fields: [reporterId], references: [id])
+  categoryId                 String            @db.Uuid
+  category                   Category          @relation(fields: [categoryId], references: [id])
+  locationId                 String            @db.Uuid
+  location                   Location          @relation(fields: [locationId], references: [id])
+  createdAt                  DateTime          @default(now())
+  updatedAt                  DateTime          @updatedAt
+
+  images            ItemImage[]
+  statusHistory     ItemStatusHistory[]
+  lostMatches       Match[]             @relation("LostMatches")
+  foundMatches      Match[]             @relation("FoundMatches")
+  claims            Claim[]
+  custodyRecord     CustodyRecord?
+  misconductReports MisconductReport[]
+
+  @@index([type, status])
+  @@index([categoryId])
+  @@index([locationId])
+  @@index([occurredAt])
+  @@index([reportedAt])
+  @@index([reporterId])
+  @@map("items")
+}
+
+model ItemImage {
+  id           String          @id @default(uuid()) @db.Uuid
+  itemId       String          @db.Uuid
+  item         Item            @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  visibility   ImageVisibility @default(PUBLIC)
+  storageKey   String          @db.VarChar(255)
+  url          String?         @db.VarChar(512)
+  thumbnailUrl String?         @db.VarChar(512)
+  mimeType     String          @db.VarChar(64)
+  sizeBytes    Int
+  exifStripped Boolean         @default(true)
+  sortOrder    Int             @default(0)
+  createdAt    DateTime        @default(now())
+
+  @@index([itemId, visibility])
+  @@map("item_images")
+}
+
+model ItemStatusHistory {
+  id         String      @id @default(uuid()) @db.Uuid
+  itemId     String      @db.Uuid
+  item       Item        @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  fromStatus ItemStatus?
+  toStatus   ItemStatus
+  changedBy  String      @db.Uuid
+  actor      User        @relation(fields: [changedBy], references: [id])
+  reason     String?     @db.VarChar(500)
+  createdAt  DateTime    @default(now())
+
+  @@index([itemId, createdAt])
+  @@map("item_status_history")
+}
+
+model Match {
+  id          String   @id @default(uuid()) @db.Uuid
+  lostItemId  String   @db.Uuid
+  lostItem    Item     @relation("LostMatches", fields: [lostItemId], references: [id], onDelete: Cascade)
+  foundItemId String   @db.Uuid
+  foundItem   Item     @relation("FoundMatches", fields: [foundItemId], references: [id], onDelete: Cascade)
+  score       Float
+  breakdown   Json
+  dismissed   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@unique([lostItemId, foundItemId])
+  @@index([lostItemId, score])
+  @@index([foundItemId, score])
+  @@map("matches")
+}
+
+model Claim {
+  id                              String      @id @default(uuid()) @db.Uuid
+  claimCode                       String      @unique @db.VarChar(32)
+  itemId                          String      @db.Uuid
+  item                            Item        @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  claimantId                      String      @db.Uuid
+  claimant                        User        @relation("ClaimantClaims", fields: [claimantId], references: [id])
+  status                          ClaimStatus @default(PENDING)
+  identifyingDescriptionEncrypted String      @db.Text
+  ownershipDetailsEncrypted       String?     @db.Text
+  verificationAnswersEncrypted    String?     @db.Text
+  supportingEvidenceKeys          Json?
+  collectionAuthCode              String?     @unique @db.VarChar(32)
+  reviewedById                    String?     @db.Uuid
+  reviewedBy                      User?       @relation("ReviewedClaims", fields: [reviewedById], references: [id])
+  reviewedAt                      DateTime?
+  reviewNotes                     String?     @db.Text
+  createdAt                       DateTime    @default(now())
+  updatedAt                       DateTime    @updatedAt
+
+  statusHistory     ClaimStatusHistory[]
+  custodyRelease    CustodyRecord?
+  messages          Message[]
+  misconductReports MisconductReport[]
+
+  @@unique([itemId, claimantId])
+  @@index([itemId, status])
+  @@index([claimantId])
+  @@map("claims")
+}
+
+model ClaimStatusHistory {
+  id         String       @id @default(uuid()) @db.Uuid
+  claimId    String       @db.Uuid
+  claim      Claim        @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  fromStatus ClaimStatus?
+  toStatus   ClaimStatus
+  changedBy  String       @db.Uuid
+  actor      User         @relation(fields: [changedBy], references: [id])
+  reason     String?      @db.VarChar(500)
+  createdAt  DateTime     @default(now())
+
+  @@index([claimId, createdAt])
+  @@map("claim_status_history")
+}
+
+model CustodyRecord {
+  id                        String        @id @default(uuid()) @db.Uuid
+  custodyCode               String        @unique @db.VarChar(32)
+  itemId                    String        @unique @db.Uuid
+  item                      Item          @relation(fields: [itemId], references: [id], onDelete: Cascade)
+  status                    CustodyStatus @default(IN_CUSTODY)
+  receivedById              String        @db.Uuid
+  receivedBy                User          @relation("ReceivedCustodies", fields: [receivedById], references: [id])
+  receivedAt                DateTime      @default(now())
+  storageReferenceEncrypted String        @db.Text
+  twoPersonRequired         Boolean       @default(false)
+  intakeNotes               String?       @db.Text
+  releasedById              String?       @db.Uuid
+  releasedBy                User?         @relation("ReleasedCustodies", fields: [releasedById], references: [id])
+  secondVerifierId          String?       @db.Uuid
+  secondVerifier            User?         @relation("SecondVerifierCustodies", fields: [secondVerifierId], references: [id])
+  claimId                   String?       @unique @db.Uuid
+  claim                     Claim?        @relation(fields: [claimId], references: [id])
+  releasedAt                DateTime?
+  handoverNotes             String?       @db.Text
+  createdAt                 DateTime      @default(now())
+  updatedAt                 DateTime      @updatedAt
+
+  @@index([status])
+  @@map("custody_records")
+}
+
+model Notification {
+  id        String           @id @default(uuid()) @db.Uuid
+  userId    String           @db.Uuid
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      NotificationType
+  title     String           @db.VarChar(160)
+  body      String           @db.VarChar(500)
+  metadata  Json?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+
+  @@index([userId, isRead, createdAt])
+  @@map("notifications")
+}
+
+model DeviceToken {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String   @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  platform   String   @db.VarChar(16)
+  token      String   @unique @db.VarChar(512)
+  isActive   Boolean  @default(true)
+  lastUsedAt DateTime @default(now())
+  createdAt  DateTime @default(now())
+
+  @@index([userId])
+  @@map("device_tokens")
+}
+
+model MisconductReport {
+  id            String             @id @default(uuid()) @db.Uuid
+  reportCode    String             @unique @db.VarChar(32)
+  category      MisconductCategory
+  description   String             @db.Text
+  reporterId    String             @db.Uuid
+  reporter      User               @relation("MisconductReporter", fields: [reporterId], references: [id])
+  accusedUserId String?            @db.Uuid
+  accusedUser   User?              @relation("MisconductAccused", fields: [accusedUserId], references: [id])
+  targetItemId  String?            @db.Uuid
+  targetItem    Item?              @relation(fields: [targetItemId], references: [id])
+  targetClaimId String?            @db.Uuid
+  targetClaim   Claim?             @relation(fields: [targetClaimId], references: [id])
+  status        MisconductStatus   @default(OPEN)
+  moderatorId   String?            @db.Uuid
+  moderator     User?              @relation("MisconductModerator", fields: [moderatorId], references: [id])
+  moderatorNotes String?           @db.Text
+  resolution    String?            @db.Text
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+
+  @@index([status])
+  @@index([reporterId])
+  @@map("misconduct_reports")
+}
+
+model Message {
+  id        String   @id @default(uuid()) @db.Uuid
+  claimId   String   @db.Uuid
+  claim     Claim    @relation(fields: [claimId], references: [id], onDelete: Cascade)
+  senderId  String   @db.Uuid
+  sender    User     @relation(fields: [senderId], references: [id])
+  body      String   @db.Text
+  isFlagged Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  @@index([claimId, createdAt])
+  @@map("messages")
+}
+
+model AuditLog {
+  id        String   @id @default(uuid()) @db.Uuid
+  actorId   String?  @db.Uuid
+  actor     User?    @relation(fields: [actorId], references: [id])
+  actorRole String?  @db.VarChar(32)
+  action    String   @db.VarChar(100)
+  entity    String   @db.VarChar(80)
+  entityId  String?  @db.VarChar(100)
+  status    String   @default("SUCCESS") @db.VarChar(24)
+  metadata  Json?
+  prevHash  String?  @db.VarChar(64)
+  entryHash String?  @db.VarChar(64)
+  ipAddress String?  @db.VarChar(64)
+  userAgent String?  @db.VarChar(512)
+  createdAt DateTime @default(now())
+
+  @@index([actorId])
+  @@index([entity, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+model PlatformSetting {
+  key         String   @id @db.VarChar(80)
+  value       Json
+  description String?  @db.VarChar(255)
+  updatedAt   DateTime @updatedAt
+
+  @@map("platform_settings")
+}

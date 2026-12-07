@@ -1,0 +1,32 @@
+{
+  "name": "campus-find",
+  "version": "0.1.0",
+  "private": true,
+  "description": "CAMPUS FIND - College Lost & Found Management System",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "overrides": {
+    "react": "19.0.0",
+    "react-dom": "19.0.0"
+  },
+  "scripts": {
+    "dev:api": "npm run dev --workspace=@campus-find/api",
+    "dev:web": "npm run dev --workspace=@campus-find/web",
+    "dev:mobile": "npm run start --workspace=@campus-find/mobile",
+    "build:packages": "npm run build --workspace=@campus-find/types && npm run build --workspace=@campus-find/validation && npm run build --workspace=@campus-find/shared && npm run build --workspace=@campus-find/design-system",
+    "build:api": "npm run build --workspace=@campus-find/api",
+    "build:web": "npm run build --workspace=@campus-find/web",
+    "build": "npm run build:packages && npm run build:api && npm run build:web",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "db:generate": "npm run db:generate --workspace=@campus-find/api",
+    "db:migrate": "npm run db:migrate --workspace=@campus-find/api",
+    "db:seed": "npm run db:seed --workspace=@campus-find/api"
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "npm": ">=10.0.0"
+  }
+}
