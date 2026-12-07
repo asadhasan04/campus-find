@@ -120,6 +120,24 @@ export function Navbar({
                 <span className="hidden sm:inline">Dashboard</span>
               </Link>
               <Link
+                href="/claims"
+                aria-label="My Claims"
+                title="My Claims"
+                className="hidden h-10 items-center rounded-md border border-[#E5E7EB] px-3 text-sm font-medium text-[#1F2937] hover:bg-[#F3F4F6] xl:inline-flex"
+              >
+                Claims
+              </Link>
+              {(user.role === 'STAFF' || user.role === 'SUPER_ADMIN') && (
+                <Link
+                  href="/staff/custody"
+                  aria-label="Office Custody Desk"
+                  title="Office Custody Desk"
+                  className="hidden h-10 items-center rounded-md border border-[#BFDBFE] bg-[#EFF6FF] px-3 text-sm font-medium text-[#2563EB] hover:bg-[#DBEAFE] xl:inline-flex"
+                >
+                  Custody Desk
+                </Link>
+              )}
+              <Link
                 href="/notifications"
                 aria-label="Notifications"
                 title="Notifications"

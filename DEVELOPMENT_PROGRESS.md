@@ -3,9 +3,9 @@
 **Tagline:** One Campus. One Platform. Every Lost Item Has a Chance to Be Found.
 
 ## Current Phase
-- **Phase 2: Core Application** — Completed & Verified (Pending Phase 3)
+- **Phase 3: Trust and Recovery** — Completed & Verified (Pending Phase 4)
 
-## Completed Features (Phases 1 & 2)
+## Completed Features (Phases 1–3)
 1. **Monorepo & Shared Contracts**
    - Configured npm workspaces across `apps/api`, `apps/web`, `apps/mobile`, and `packages/*`.
    - `@campus-find/types`: Shared DTOs, RBAC roles, and independent state machines for `ItemStatus`, `ClaimStatus`, and `CustodyStatus`.
@@ -36,16 +36,22 @@
    - **Items, Search & Matching API (`apps/api/src/modules/items/`):** Paginated `/api/v1/items` search/filter, `/api/v1/items/my` history, `/api/v1/items/:id` detail + status timeline, `/api/v1/items/lost` & `/api/v1/items/found` (enforcing `AWAITING_DEPOSIT`/`REPORTED_FOUND` until staff custody intake), and non-blocking rule-based matching (`/api/v1/items/:id/matches`).
    - **EXIF-Stripped Upload & Media Serving (`apps/api/src/modules/media/`):** Upgraded `multer` to `^2.0.2`, Sharp EXIF stripping on `/api/v1/items/:id/images`, public serving (`/api/v1/media/public/:key`), and signed expiring private evidence serving (`/api/v1/media/signed`).
    - **Notifications API (`apps/api/src/modules/notifications/`):** `GET /api/v1/notifications`, `PATCH /api/v1/notifications/:id/read`, `PATCH /api/v1/notifications/read-all`.
-   - **Web Core Pages (`apps/web/src/app/`):** `/dashboard` (welcome, search, recent lost/found, possible matches, my reports, notifications), `/report/lost`, `/report/found`, `/items/[id]`, `/my-reports`, `/notifications`, and `/profile` (profile editor + TOTP MFA enrollment).
+   - **Web Core Pages (`apps/web/src/app/`):** `/dashboard` (welcome, search, recent lost/found, possible matches, my reports, my claims, notifications), `/report/lost`, `/report/found`, `/items/[id]`, `/my-reports`, `/notifications`, and `/profile` (profile editor + TOTP MFA enrollment).
+8. **Phase 3 Trust & Recovery (API & Web)**
+   - **Claims & Private Evidence (`apps/api/src/modules/claims/`):** `POST /api/v1/claims` (encrypts ownership evidence at rest, prevents self/duplicate claims, auto-flags competing claims as `DISPUTED`), `POST /api/v1/claims/:id/evidence` (private EXIF-stripped storage), `GET /api/v1/claims/my`, `GET /api/v1/claims` (staff queue), `GET /api/v1/claims/:id` (signed URLs & decrypted evidence for claimant/staff only), and `PATCH /api/v1/claims/:id` (row-locked `approveClaimTransaction`).
+   - **Official Custody & Handover (`apps/api/src/modules/custody/`):** `GET /api/v1/custody`, `POST /api/v1/custody` (physical intake with encrypted storage bin ref), and `POST /api/v1/custody/handover` (verifies `collectionAuthCode`, enforces two-person verification for high-value items, atomically marks item `RETURNED`).
+   - **Claim-Scoped Messaging (`apps/api/src/modules/messages/`):** `GET/POST /api/v1/claims/:id/messages` (participant/staff scoped) and `POST /api/v1/messages/:id/report` (flags message & files misconduct report).
+   - **Misconduct & Anti-Theft (`apps/api/src/modules/misconduct/`):** `POST /api/v1/misconduct`, `GET /api/v1/misconduct/my`, `GET/PATCH /api/v1/misconduct` (fair moderator investigation & audited account restriction).
+   - **Web Trust & Recovery UI (`apps/web/src/app/`):** Claim submission modal on `/items/[id]`, `/claims`, `/claims/[id]` (auth code + signed evidence + messaging), `/staff/custody` (Office Custody Desk), and `/misconduct`.
 
-## Automated Verification Results (Phase 2)
+## Automated Verification Results (Phase 3)
 - `npm run typecheck`: Passed across all 7 workspaces (`api`, `web`, `mobile`, `types`, `validation`, `shared`, `design-system`).
-- `npm run test`: Passed 5 test files / 20 tests in `@campus-find/api` (`matching.test.ts`, `architecture.test.ts`, `crypto.test.ts`, `auth.api.test.ts`, `items.api.test.ts` with Prisma mocked).
-- `npm run build`: Passed for all shared packages, `@campus-find/api` (`tsc`), and `@campus-find/web` (`next build`, 14 routes).
+- `npm run test`: Passed 6 test files / 26 tests in `@campus-find/api` (`matching.test.ts`, `architecture.test.ts`, `crypto.test.ts`, `auth.api.test.ts`, `items.api.test.ts`, `trust-recovery.api.test.ts` with Prisma mocked).
+- `npm run build`: Passed for all shared packages, `@campus-find/api` (`tsc`), and `@campus-find/web` (`next build`, 18 routes).
 
 ## Pending Tasks (Not Started Yet)
 - **Local DB Execution:** PostgreSQL and Redis are not installed locally on this machine; `prisma migrate dev`, `constraints-and-audit.sql`, `db:seed`, and live DB integration/backup execution remain to be run against a live PostgreSQL instance.
-- **Phase 3 (Trust & Recovery):** Claim submission & review endpoints (`POST /api/v1/claims`, `PATCH /api/v1/claims/:id`), custody desk intake & two-person handover routes (`/api/v1/custody`), dispute flagging, claim-scoped messaging, misconduct reporting (`/api/v1/misconduct`), and corresponding Web UI.
+- **Phase 4 (Administration):** Admin dashboard overview, User & Role management, Categories & Campus Locations CRUD, Announcements, Live Analytics charts (non-PII), Audit Log viewer, and Security Monitoring.
 - **Phase 4 (Administration):** Admin/Staff/Moderator dashboards, user/role management, analytics, audit log viewer, security monitoring.
 - **Phase 5 (Mobile Applications):** Full interactive reporting, search, claims, push notifications (FCM/APNs), and camera/gallery upload on Android & iOS.
 - **Phase 6 (Production Readiness):** Security penetration tests, Playwright E2E, k6 load testing, Docker/Nginx deployment configs, WCAG 2.2 AA audit, DPDP privacy & incident response docs.

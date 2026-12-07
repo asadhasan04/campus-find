@@ -11,6 +11,12 @@ export function Footer() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-5">
+          <Link href="/claims" className="hover:text-[#1F2937]">
+            My Claims
+          </Link>
+          <Link href="/misconduct" className="hover:text-[#1F2937]">
+            Report Misconduct
+          </Link>
           <Link href="/login" className="hover:text-[#1F2937]">
             Sign in
           </Link>

@@ -10,7 +10,7 @@ import {
   Search,
   Sparkles,
 } from 'lucide-react';
-import type { MatchResultDTO, PublicItemDTO } from '@campus-find/types';
+import type { ClaimStatus, MatchResultDTO, PublicItemDTO } from '@campus-find/types';
 import { Footer } from '@/components/layout/Footer';
 import { Navbar } from '@/components/layout/Navbar';
 import { Button } from '@/components/ui/Button';
@@ -20,9 +20,24 @@ import {
   StatCard,
 } from '@/components/ui/DataStates';
 import { ItemCard } from '@/components/ui/ItemCard';
-import { ItemStatusBadge, ItemTypeBadge } from '@/components/ui/StatusBadge';
+import {
+  ClaimStatusBadge,
+  ItemStatusBadge,
+  ItemTypeBadge,
+} from '@/components/ui/StatusBadge';
 import { useAuth } from '@/context/AuthContext';
 import { apiRequest } from '@/lib/api';
+
+interface MyClaimSummary {
+  id: string;
+  claimCode: string;
+  status: ClaimStatus;
+  item: {
+    id: string;
+    reportCode: string;
+    title: string;
+  };
+}
 
 interface NotificationSummary {
   unreadCount: number;
@@ -44,6 +59,7 @@ export default function StudentDashboardPage() {
   const [recentFound, setRecentFound] = useState<PublicItemDTO[]>([]);
   const [recentLost, setRecentLost] = useState<PublicItemDTO[]>([]);
   const [myReports, setMyReports] = useState<PublicItemDTO[]>([]);
+  const [myClaims, setMyClaims] = useState<MyClaimSummary[]>([]);
   const [possibleMatches, setPossibleMatches] = useState<MatchResultDTO[]>([]);
   const [notifications, setNotifications] = useState<NotificationSummary>({
     unreadCount: 0,
@@ -55,10 +71,11 @@ export default function StudentDashboardPage() {
     if (!user) return;
     setLoadingData(true);
     try {
-      const [foundRes, lostRes, myRes, notifRes] = await Promise.all([
+      const [foundRes, lostRes, myRes, claimsRes, notifRes] = await Promise.all([
         apiRequest<PublicItemDTO[]>('/items?type=FOUND&limit=6').catch(() => []),
         apiRequest<PublicItemDTO[]>('/items?type=LOST&limit=6').catch(() => []),
         apiRequest<PublicItemDTO[]>('/items/my?limit=5').catch(() => []),
+        apiRequest<MyClaimSummary[]>('/claims/my').catch(() => []),
         apiRequest<NotificationSummary>('/notifications?limit=5').catch(() => ({
           unreadCount: 0,
           notifications: [],
@@ -68,6 +85,7 @@ export default function StudentDashboardPage() {
       setRecentFound(foundRes);
       setRecentLost(lostRes);
       setMyReports(myRes);
+      setMyClaims(claimsRes);
       setNotifications(notifRes);
 
       if (myRes.length > 0) {
@@ -173,7 +191,7 @@ export default function StudentDashboardPage() {
           <StatCard label="My Reports" value={myReports.length} hint="Active & historical submissions" />
           <StatCard label="Possible Matches" value={possibleMatches.length} hint="Based on your open reports" />
           <StatCard label="Unread Notifications" value={notifications.unreadCount} hint="Match & account updates" />
-          <StatCard label="My Claims" value={0} hint="Claim workflow activates in Phase 3" />
+          <StatCard label="My Claims" value={myClaims.length} hint="Submitted ownership claims" />
         </section>
 
         {/* Possible Matches */}
@@ -282,6 +300,38 @@ export default function StudentDashboardPage() {
             )}
           </section>
         </div>
+
+        {/* My Claims Preview */}
+        <section className="rounded-lg border border-[#E5E7EB] bg-white p-4">
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-[#1F2937]">My Claims</h2>
+            <Link href="/claims" className="text-xs font-semibold text-[#2563EB] hover:underline">
+              Manage claims
+            </Link>
+          </div>
+          {myClaims.length === 0 ? (
+            <p className="py-4 text-center text-sm text-[#6B7280]">
+              No ownership claims submitted yet.
+            </p>
+          ) : (
+            <ul className="divide-y divide-[#E5E7EB]">
+              {myClaims.slice(0, 4).map((c) => (
+                <li key={c.id} className="flex items-center justify-between gap-3 py-2.5">
+                  <div>
+                    <Link
+                      href={`/claims/${c.id}`}
+                      className="text-sm font-medium text-[#1F2937] hover:text-[#2563EB]"
+                    >
+                      {c.item.title}
+                    </Link>
+                    <p className="text-xs text-[#6B7280]">{c.claimCode}</p>
+                  </div>
+                  <ClaimStatusBadge status={c.status} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
 
         {/* Recently Found Items */}
         <section>

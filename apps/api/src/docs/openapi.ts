@@ -226,5 +226,99 @@ export const openApiSpec = {
         responses: { '200': { description: 'Private evidence image bytes' } },
       },
     },
+    '/claims': {
+      post: {
+        tags: ['Claims'],
+        summary: 'Submit an ownership claim (auto-flags competing claims as DISPUTED)',
+        security: [{ BearerAuth: [] }],
+        responses: { '201': { description: 'Claim submitted' } },
+      },
+      get: {
+        tags: ['Claims'],
+        summary: 'List claims for staff/moderator review',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Claims queue' } },
+      },
+    },
+    '/claims/my': {
+      get: {
+        tags: ['Claims'],
+        summary: 'List authenticated user ownership claims',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'User claims' } },
+      },
+    },
+    '/claims/{id}': {
+      get: {
+        tags: ['Claims'],
+        summary: 'Get decrypted claim details and signed evidence URLs (claimant/staff only)',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Claim details' } },
+      },
+      patch: {
+        tags: ['Claims'],
+        summary: 'Review or transactionally approve a claim (STAFF / SUPER_ADMIN)',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Claim updated' } },
+      },
+    },
+    '/claims/{id}/evidence': {
+      post: {
+        tags: ['Claims'],
+        summary: 'Upload private ownership evidence images',
+        security: [{ BearerAuth: [] }],
+        responses: { '201': { description: 'Private evidence stored' } },
+      },
+    },
+    '/custody': {
+      get: {
+        tags: ['Custody'],
+        summary: 'List official office custody records (STAFF / SUPER_ADMIN)',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Custody records' } },
+      },
+      post: {
+        tags: ['Custody'],
+        summary: 'Confirm physical receipt of a found item into college custody',
+        security: [{ BearerAuth: [] }],
+        responses: { '201': { description: 'Custody record created' } },
+      },
+    },
+    '/custody/handover': {
+      post: {
+        tags: ['Custody'],
+        summary: 'Record physical handover and mark item RETURNED (enforces two-person verification for high-value items)',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Handover completed' } },
+      },
+    },
+    '/claims/{id}/messages': {
+      get: {
+        tags: ['Messaging'],
+        summary: 'List claim-scoped messages',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Messages list' } },
+      },
+      post: {
+        tags: ['Messaging'],
+        summary: 'Send a claim-scoped message',
+        security: [{ BearerAuth: [] }],
+        responses: { '201': { description: 'Message sent' } },
+      },
+    },
+    '/misconduct': {
+      post: {
+        tags: ['Misconduct'],
+        summary: 'Report misconduct, reward demands, harassment, or fake submissions',
+        security: [{ BearerAuth: [] }],
+        responses: { '201': { description: 'Misconduct report filed' } },
+      },
+      get: {
+        tags: ['Misconduct'],
+        summary: 'Moderator misconduct queue',
+        security: [{ BearerAuth: [] }],
+        responses: { '200': { description: 'Misconduct reports' } },
+      },
+    },
   },
 };
