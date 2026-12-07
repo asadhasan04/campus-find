@@ -14,6 +14,7 @@ function VerifyEmailForm() {
   const { showToast } = useToast();
 
   const [email, setEmail] = useState(searchParams.get('email') || '');
+  const [deliveryStatus, setDeliveryStatus] = useState(searchParams.get('delivery') || '');
   const [otp, setOtp] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -52,6 +53,7 @@ function VerifyEmailForm() {
         method: 'POST',
         body: JSON.stringify({ email: email.trim().toLowerCase() }),
       });
+      setDeliveryStatus(res.emailDeliveryStatus);
       if (res.emailDeliveryStatus === 'PROVIDER_ACCEPTED') {
         showToast('Verification email accepted by provider. Check your college inbox.', 'info');
       } else {
@@ -73,6 +75,15 @@ function VerifyEmailForm() {
       <p className="mt-1 text-sm text-[#6B7280]">
         Enter the 6-digit verification code sent to your college inbox.
       </p>
+
+      {deliveryStatus === 'NOT_CONFIGURED' ? (
+        <div className="mt-4 rounded-md border border-[#FDE68A] bg-[#FFFBEB] px-3.5 py-2.5 text-xs text-[#92400E]">
+          Your account was created, but no email provider is configured yet on this server. Add{' '}
+          <code className="font-mono font-semibold">RESEND_API_KEY</code> (or SMTP credentials) in{' '}
+          <code className="font-mono font-semibold">apps/api/.env</code>, restart the API, and click{' '}
+          <strong>Resend verification code</strong>.
+        </div>
+      ) : null}
 
       {error ? (
         <div
